@@ -67,6 +67,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ls shots || exit 0
+          find shots -type f -empty -delete
           gh release delete screenshots --yes --cleanup-tag --repo "$GITHUB_REPOSITORY" || true
           gh release create screenshots shots/* --target "$GITHUB_SHA" --prerelease --repo "$GITHUB_REPOSITORY" \
             --title "Mira emulator screenshots" --notes "Taken automatically on an Android 14 emulator, commit ${GITHUB_SHA::7}."
