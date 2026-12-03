@@ -96,10 +96,8 @@ final class Executor {
             return "P.A. needs permission to manage calls. Open P.A. and allow it.";
         }
         TelecomManager tm = ctx.getSystemService(TelecomManager.class);
-        if (ctx.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
-                && !tm.isRinging()) {
-            return "No call is ringing right now.";
-        }
+        android.media.AudioManager audio = ctx.getSystemService(android.media.AudioManager.class);
+        if (audio.getMode() != android.media.AudioManager.MODE_RINGTONE) return "No call is ringing right now.";
         tm.acceptRingingCall();
         return null;
     }
