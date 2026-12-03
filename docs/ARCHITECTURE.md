@@ -40,6 +40,12 @@ All data stays on the phone. Nothing is sent to Bash Lucent.
 | `full_control` | Full control switch: Mira may do anything it can, in every app | App-private |
 | `access_<package>` | App Access level when Full control is off: OFF, OPEN or FULL | App-private |
 | `log` | Activity log, last 200 entries | AES-256-GCM, key in Android Keystore |
+| `mem_people`, `mem_notes` | Personal memory: "my wife is Aisha Musa", "your car is at level 2" | AES-256-GCM, Keystore |
+| `reminders` | Upcoming reminders (id, time, text) | AES-256-GCM, Keystore |
+| `ai_url`, `ai_model`, `ai_key` | Smart answers service; the key is sealed | Key: AES-256-GCM, Keystore |
+| `call_help` | Help with incoming calls on or off | App-private |
+
+Messages read from notifications are kept in memory only (last 40) and dropped when the notification goes away. Recordings are audio files in Music/Mira.
 
 Never stored: passwords, app PINs, the phone PIN, fingerprints, BVN, card numbers. In-memory only: the conversation state and the owner session (gone when the app closes).
 
@@ -102,8 +108,8 @@ Every action has a risk level, an App Access need, and an owner-check rule:
 
 ## 8. Roadmap
 
-1. **Milestone 1 (this build):** tap to talk, voice in and out, Continuous Context, call, end and answer calls, incoming-call help (orb pops up, says who is calling, "pick it", "decline", "tell him I'm busy" by SMS), rolling orb, WhatsApp messages with "yes", fingerprint and auto-send, open apps, torch, camera, Google search, Full control and App Access, owner registration, activity log.
-2. **Milestone 2:** custom "busy" messages saved per person, voice recording (start, pause, stop), alarms and reminders, Mira PIN.
-3. **Milestone 3:** the AI provider layer for requests the fast path doesn't understand, Gmail (sign in with Google, search, summarise unread), Calendar.
-4. **Milestone 4:** wake word "Mira" on the phone, voice match, Pidgin speech model, then Yoruba, Hausa and Igbo.
+1. **Done:** tap, quick-settings tile or type to talk; voice in and out; Continuous Context; calls (call, end, answer, call back, missed calls); incoming-call help with "busy" texts; WhatsApp messages with "yes", fingerprint and auto-send; read and reply to messages and emails from notifications; alarms, timers and reminders; voice recording; volume, silent mode, battery, Wi-Fi and Bluetooth panels; back, home, screenshot and lock; directions and music; personal memory; smart answers through any OpenAI-compatible service; Full control and App Access; owner registration; encrypted activity log; the Mira orb and brand; emulator test with screenshots on every push.
+2. **Next:** custom "busy" messages per person, Mira PIN, Calendar events, email by voice (compose), reading the screen ("what's on my screen?").
+3. **Then:** Gmail search through Google sign-in, AI that can plan multi-step tasks using Mira's own skills (still asking before anything risky).
+4. **Later:** wake word "Hey Mira" on the phone, voice match, Pidgin speech model, then Yoruba, Hausa and Igbo.
 5. **Then:** test with 20 people for two weeks, fix what they find hard, and prepare for Google Play.
