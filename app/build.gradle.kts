@@ -33,6 +33,10 @@ android {
         getByName("release") {
             signingConfig = signingConfigs.getByName("test")
             isMinifyEnabled = false
+            // real phones only (ARM), which keeps the download smaller
+            ndk {
+                abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+            }
         }
     }
 
@@ -46,10 +50,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    androidResources {
-        // the wake engine's model files are read as they are
-        noCompress += listOf("mdl", "fst", "int", "conf", "mat", "dubm", "ie", "stats", "txt")
-    }
 }
 
 dependencies {
