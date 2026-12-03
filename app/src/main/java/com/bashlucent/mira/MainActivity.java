@@ -81,6 +81,11 @@ public final class MainActivity extends Activity implements Mira.Ui {
             startService(new Intent(this, MiraService.class).setAction(MiraService.TYPED).putExtra(MiraService.EXTRA_TEXT, say));
             did = true;
         }
+        if (i.getBooleanExtra("demo_wake", false)) {
+            store.setWakeOn(true);
+            startForegroundService(new Intent(this, MiraService.class).setAction(MiraService.STANDBY));
+            did = true;
+        }
         String open = i.getStringExtra("demo_open");
         if ("access".equals(open)) startActivity(new Intent(this, AppAccessActivity.class));
         if ("settings".equals(open)) startActivity(new Intent(this, SettingsActivity.class));
@@ -219,6 +224,14 @@ public final class MainActivity extends Activity implements Mira.Ui {
         super.onResume();
         Mira.ui = this;
         refresh();
+        // Make sure "Hey Mira" is waiting (Android may have stopped it, for example after a restart).
+        if (store.wakeOn() && ready()) {
+            try {
+                startForegroundService(new Intent(this, MiraService.class).setAction(MiraService.STANDBY));
+            } catch (RuntimeException ignored) {
+                // Android refused; it will be tried again next time
+            }
+        }
     }
 
     @Override
@@ -359,6 +372,18 @@ public final class MainActivity extends Activity implements Mira.Ui {
                     "Every app starts switched off. Turn on Full control so Mira can do anything you ask, or choose app by app.");
             Button b = Ui.button(this, "Open App Access", true);
             b.setOnClickListener(v -> startActivity(new Intent(this, AppAccessActivity.class)));
+            c.addView(b, Ui.wide(this, 8));
+            return;
+        }
+        if (!store.wakeOn() && ready()) {
+            LinearLayout c = step("Wake Mira with your voice",
+                    "Say \"Hey Mira\" any time, even from your pocket, and Mira starts listening. It runs on this phone only.");
+            Button b = Ui.button(this, "Turn on Hey Mira", true);
+            b.setOnClickListener(v -> {
+                store.setWakeOn(true);
+                startForegroundService(new Intent(this, MiraService.class).setAction(MiraService.STANDBY));
+                refresh();
+            });
             c.addView(b, Ui.wide(this, 8));
             return;
         }

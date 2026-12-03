@@ -32,6 +32,9 @@ public final class MiraService extends Service implements Voice.Listener {
     static final String REC_PAUSE = "com.bashlucent.mira.REC_PAUSE";
     static final String REC_RESUME = "com.bashlucent.mira.REC_RESUME";
     static final String REC_STOP = "com.bashlucent.mira.REC_STOP";
+    /** Turn on "Hey Mira": wait quietly for the wake phrase. */
+    static final String STANDBY = "com.bashlucent.mira.STANDBY";
+    static final String WAKE_OFF = "com.bashlucent.mira.WAKE_OFF";
     static final String EXTRA_OK = "ok";
     static final String EXTRA_NUMBER = "number";
     static final String EXTRA_TEXT = "text";
@@ -48,6 +51,7 @@ public final class MiraService extends Service implements Voice.Listener {
     private Brain brain;
     private AndroidMemory memory;
     private Recorder recorder;
+    private Wake wake;
     private final Handler main = new Handler(Looper.getMainLooper());
 
     private boolean active;
@@ -75,6 +79,7 @@ public final class MiraService extends Service implements Voice.Listener {
         brain = Mira.brain(this);
         memory = new AndroidMemory(this);
         recorder = new Recorder(this);
+        wake = new Wake(this, this::onWake);
     }
 
     @Override
@@ -89,14 +94,25 @@ public final class MiraService extends Service implements Voice.Listener {
         else if (REC_PAUSE.equals(what)) recordCommand(Action.Type.RECORD_PAUSE, false);
         else if (REC_RESUME.equals(what)) recordCommand(Action.Type.RECORD_RESUME, false);
         else if (REC_STOP.equals(what)) recordCommand(Action.Type.RECORD_STOP, false);
-        else if (!active && !recorder.active()) stopSelf();
+        else if (STANDBY.equals(what)) {
+            if (!active && !recorder.active() && !standby()) stopSelf();
+        } else if (WAKE_OFF.equals(what)) {
+            store.setWakeOn(false);
+            wake.stop();
+            if (!active && !recorder.active()) {
+                Mira.status("Tap the orb to talk");
+                stopForeground(STOP_FOREGROUND_REMOVE);
+                stopSelf();
+            }
+        } else if (!active && !recorder.active() && !standby()) stopSelf();
         return START_NOT_STICKY;
     }
 
     // ---------- Starting ----------
 
     private void begin() {
-        goForeground(true);
+        wake.stop();
+        goForeground(LISTENING);
         brain.setOwnerName(store.ownerName());
         if (recorder.active() && !recorder.paused()) {
             recorder.pause(); // the microphone can't record and listen at once
@@ -111,6 +127,7 @@ public final class MiraService extends Service implements Voice.Listener {
 
     private void typed(String text) {
         if (text == null || text.trim().isEmpty()) return;
+        wake.stop(); // so Mira's own voice can't wake it
         brain.setOwnerName(store.ownerName());
         active = true;
         typed = true;
@@ -120,7 +137,8 @@ public final class MiraService extends Service implements Voice.Listener {
 
     /** The phone is ringing. Say who it is, then listen for "pick it", "decline" or "tell him I'm busy". */
     private void incoming(String number) {
-        goForeground(true);
+        wake.stop();
+        goForeground(LISTENING);
         brain.setOwnerName(store.ownerName());
         Contact caller = null;
         if (number != null && !number.isEmpty()) caller = new AndroidContacts(this).byNumber(number);
@@ -141,13 +159,41 @@ public final class MiraService extends Service implements Voice.Listener {
     private void callOver() {
         Mira.state.incoming = null;
         if (!active) {
-            if (!recorder.active()) stopSelf();
+            if (!recorder.active() && !store.wakeOn()) stopSelf();
             return;
         }
         if (fromCall && listening) end(null);
     }
 
-    private void goForeground(boolean listeningNow) {
+    private static final int LISTENING = 0;
+    private static final int RECORDING = 1;
+    private static final int WAITING = 2;
+
+    /** Waits quietly for "Hey Mira", if the owner turned it on. False when it's off. */
+    private boolean standby() {
+        if (!store.wakeOn() || !store.ownerVerified()) return false;
+        goForeground(WAITING);
+        wake.start(store.wakeGreeting(), store.wakeHigh());
+        Mira.status("Say \"" + phrase() + "\" or tap the orb");
+        main.postDelayed(() -> {
+            if (!active && wake.problem() != null) Mira.status(wake.problem());
+        }, 8_000);
+        return true;
+    }
+
+    private String phrase() {
+        String g = store.wakeGreeting();
+        return Character.toUpperCase(g.charAt(0)) + g.substring(1) + " Mira";
+    }
+
+    /** The wake engine heard "Hey Mira". */
+    private void onWake() {
+        if (active) return;
+        // Give the wake engine a moment to free the microphone for full listening.
+        main.postDelayed(this::begin, 250);
+    }
+
+    private void goForeground(int mode) {
         NotificationManager nm = getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Mira", NotificationManager.IMPORTANCE_LOW));
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
@@ -155,9 +201,13 @@ public final class MiraService extends Service implements Voice.Listener {
                 .setSmallIcon(R.drawable.ic_mic)
                 .setContentIntent(open)
                 .setOngoing(true);
-        if (listeningNow) {
+        if (mode == LISTENING) {
             b.setContentTitle("Mira is listening").setContentText("Say \"stop\", or tap Stop.")
                     .addAction(new Notification.Action.Builder(null, "Stop", service(STOP, 1)).build());
+        } else if (mode == WAITING) {
+            b.setContentTitle("Say \"" + phrase() + "\" to talk")
+                    .setContentText("Mira listens for its name on this phone only. Nothing is recorded or sent.")
+                    .addAction(new Notification.Action.Builder(null, "Turn off " + phrase(), service(WAKE_OFF, 4)).build());
         } else {
             boolean paused = recorder.paused();
             b.setContentTitle(paused ? "Recording paused" : "Mira is recording").setContentText("Saved to Music, Mira when you stop.")
@@ -403,8 +453,8 @@ public final class MiraService extends Service implements Voice.Listener {
         if (inConversation) {
             say(say, Next.END);
         } else {
-            if (recorder.active()) goForeground(false);
-            else if (!active) {
+            if (recorder.active()) goForeground(RECORDING);
+            else if (!active && !standby()) {
                 stopForeground(STOP_FOREGROUND_REMOVE);
                 stopSelf();
             }
@@ -469,7 +519,7 @@ public final class MiraService extends Service implements Voice.Listener {
         Reply r = waitingForOwner;
         waitingForOwner = null;
         if (r == null) {
-            if (!active && !recorder.active()) stopSelf();
+            if (!active && !recorder.active() && !store.wakeOn()) stopSelf();
             return;
         }
         if (ok) {
@@ -513,16 +563,18 @@ public final class MiraService extends Service implements Voice.Listener {
         resumeRecording = false;
 
         if (recorder.active()) {
-            goForeground(false); // keep recording after the conversation
+            goForeground(RECORDING); // keep recording after the conversation
             Mira.status(recorder.paused() ? "Recording paused" : "Recording...");
             return;
         }
+        if (standby()) return; // back to waiting for "Hey Mira"
         stopForeground(STOP_FOREGROUND_REMOVE);
         stopSelf();
     }
 
     @Override
     public void onDestroy() {
+        wake.stop();
         overlay.hide();
         voice.destroy();
         if (recorder.active()) recorder.stop();

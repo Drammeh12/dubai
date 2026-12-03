@@ -74,6 +74,14 @@ shot 11-orb-over-home-screen 3
 adb shell "am start -n $MAIN --es demo_open log"
 shot 12-activity-log
 
+# Hey Mira: turn it on and check the waiting notification
+adb shell "am start -n $MAIN --ez demo_wake true"
+sleep 15
+adb shell cmd statusbar expand-notifications
+shot 13-hey-mira-waiting 3
+adb shell cmd statusbar collapse
+adb shell dumpsys notification --noredact | grep -i "android.title=" | grep -i mira > shots/notifications.txt || true
+
 adb logcat -d -s MiraChat:I > shots/transcript.txt || true
 adb logcat -d -b crash > shots/crash-log.txt || true
 adb logcat -d -s AndroidRuntime:E > shots/errors.txt || true

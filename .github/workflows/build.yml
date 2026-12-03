@@ -20,6 +20,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.14.3"
+      - name: Get the Hey Mira wake model (Vosk small English, Apache 2.0)
+        run: |
+          curl -sSL -o model.zip https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip
+          unzip -q model.zip
+          mkdir -p app/src/main/assets
+          mv vosk-model-small-en-us-0.15 app/src/main/assets/model-en-us
+          echo "vosk-model-small-en-us-0.15" > app/src/main/assets/model-en-us/uuid
       - name: Test and build
         run: gradle --no-daemon testDebugUnitTest assembleDebug assembleRelease
       - name: Keep the test build for the emulator

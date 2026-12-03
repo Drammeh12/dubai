@@ -74,6 +74,67 @@ public final class SettingsActivity extends Activity {
         });
         me.addView(saveName, Ui.wide(this, 8));
 
+        // Hey Mira
+        boolean wakeOn = store.wakeOn();
+        String phrase = Character.toUpperCase(store.wakeGreeting().charAt(0)) + store.wakeGreeting().substring(1) + " Mira";
+        LinearLayout wk = section(wakeOn ? "\"" + phrase + "\" is on" : "Wake Mira with your voice",
+                "Say \"" + phrase + "\" any time, even when the phone is in your pocket or on another app, and Mira starts "
+                        + "listening. The wake engine runs on this phone only: nothing is recorded or sent. It uses a little "
+                        + "battery, and Android shows a small notification while it waits.");
+        android.widget.Switch wakeSwitch = new android.widget.Switch(this);
+        wakeSwitch.setText("Wake with my voice");
+        wakeSwitch.setTextColor(Ui.TEXT);
+        wakeSwitch.setTextSize(16);
+        wakeSwitch.setChecked(wakeOn);
+        wakeSwitch.setOnCheckedChangeListener((v, yes) -> {
+            store.setWakeOn(yes);
+            if (yes) startForegroundService(new android.content.Intent(this, MiraService.class).setAction(MiraService.STANDBY));
+            else startService(new android.content.Intent(this, MiraService.class).setAction(MiraService.WAKE_OFF));
+            fill();
+        });
+        wk.addView(wakeSwitch, Ui.wide(this, 8));
+        wk.addView(Ui.text(this, "Wake phrase", 13, Ui.MUTED), Ui.wide(this, 10));
+        LinearLayout phrases = new LinearLayout(this);
+        String[] greetings = {"hey", "hi", "hello"};
+        for (int i = 0; i < greetings.length; i++) {
+            String g = greetings[i];
+            Button b = Ui.button(this, Character.toUpperCase(g.charAt(0)) + g.substring(1) + " Mira", g.equals(store.wakeGreeting()));
+            b.setTextSize(13);
+            b.setOnClickListener(v -> {
+                store.setWakeGreeting(g);
+                restartWake();
+                fill();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+            if (i > 0) lp.leftMargin = Ui.dp(this, 6);
+            phrases.addView(b, lp);
+        }
+        wk.addView(phrases, Ui.wide(this, 4));
+        wk.addView(Ui.text(this, "How easily Mira wakes", 13, Ui.MUTED), Ui.wide(this, 10));
+        LinearLayout sens = new LinearLayout(this);
+        Button high = Ui.button(this, "Very easily", store.wakeHigh());
+        high.setOnClickListener(v -> {
+            store.setWakeHigh(true);
+            restartWake();
+            fill();
+        });
+        Button normal = Ui.button(this, "Only my phrase", !store.wakeHigh());
+        normal.setOnClickListener(v -> {
+            store.setWakeHigh(false);
+            restartWake();
+            fill();
+        });
+        LinearLayout.LayoutParams s1 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+        LinearLayout.LayoutParams s2 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+        s2.leftMargin = Ui.dp(this, 6);
+        sens.addView(high, s1);
+        sens.addView(normal, s2);
+        wk.addView(sens, Ui.wide(this, 4));
+        wk.addView(Ui.text(this, store.wakeHigh()
+                ? "Very easily: Mira wakes as soon as it hears hey, hi or hello Mira, even said quickly."
+                : "Only my phrase: Mira wakes only for \"" + phrase + "\" said clearly, so it wakes by mistake less often.",
+                13, Ui.MUTED), Ui.wide(this, 6));
+
         // Smart answers
         boolean on = Ai.ready(store);
         LinearLayout ai = section(on ? "Smart answers are on" : "Smart answers",
@@ -150,6 +211,13 @@ public final class SettingsActivity extends Activity {
         section("Recordings", "Voice recordings are saved in Music, Mira, on this phone. Open them in your Files or music app.");
         section("Quick start", "Swipe down from the top of the screen, tap the pencil to edit your quick settings, "
                 + "and drag the Mira button in. Then you can start Mira from anywhere with one tap.");
+    }
+
+    private void restartWake() {
+        if (!store.wakeOn()) return;
+        startService(new android.content.Intent(this, MiraService.class).setAction(MiraService.WAKE_OFF));
+        store.setWakeOn(true);
+        startForegroundService(new android.content.Intent(this, MiraService.class).setAction(MiraService.STANDBY));
     }
 
     private void row(LinearLayout parent, String text, Runnable forget) {

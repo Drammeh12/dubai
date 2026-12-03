@@ -55,6 +55,33 @@ final class Store {
         p.edit().putBoolean("call_help", on).apply();
     }
 
+    /** "Hey Mira": always listening on the phone for the wake phrase. */
+    boolean wakeOn() {
+        return p.getBoolean("wake_on", false);
+    }
+
+    void setWakeOn(boolean on) {
+        p.edit().putBoolean("wake_on", on).apply();
+    }
+
+    /** "hey", "hi" or "hello": which greeting wakes Mira. */
+    String wakeGreeting() {
+        return p.getString("wake_greeting", "hey");
+    }
+
+    void setWakeGreeting(String g) {
+        p.edit().putString("wake_greeting", g).apply();
+    }
+
+    /** High: Mira wakes as soon as it hears the phrase, and accepts any greeting. Normal: only your chosen phrase, said clearly. */
+    boolean wakeHigh() {
+        return p.getBoolean("wake_high", true);
+    }
+
+    void setWakeHigh(boolean high) {
+        p.edit().putBoolean("wake_high", high).apply();
+    }
+
     /** Full control: Mira may do anything it can, in every app, without setting apps one by one. */
     boolean fullControl() {
         return p.getBoolean("full_control", false);

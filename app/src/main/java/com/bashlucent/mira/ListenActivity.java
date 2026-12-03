@@ -10,6 +10,7 @@ import android.os.Bundle;
  */
 public final class ListenActivity extends Activity {
     static final String EXTRA_INCOMING = "incoming";
+    static final String EXTRA_STANDBY = "standby";
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -24,6 +25,17 @@ public final class ListenActivity extends Activity {
             return;
         }
         Intent s = new Intent(this, MiraService.class);
+        if (getIntent().getBooleanExtra(EXTRA_STANDBY, false)) {
+            s.setAction(MiraService.STANDBY);
+            try {
+                startForegroundService(s);
+            } catch (RuntimeException ignored) {
+                // Android refused
+            }
+            finish();
+            overridePendingTransition(0, 0);
+            return;
+        }
         String number = getIntent().getStringExtra(EXTRA_INCOMING);
         if (number != null) s.setAction(MiraService.INCOMING).putExtra(MiraService.EXTRA_NUMBER, number);
         else s.setAction(MiraService.START);

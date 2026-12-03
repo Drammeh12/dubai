@@ -48,6 +48,7 @@ final class Mira {
     }
 
     static synchronized void status(String s) {
+        if (testBuild) android.util.Log.i("MiraChat", "[status] " + s);
         status = s;
         tell();
     }
