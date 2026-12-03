@@ -162,6 +162,7 @@ public final class AppAccessActivity extends Activity {
         Apps.Access[] levels = {Apps.Access.OFF, Apps.Access.OPEN, Apps.Access.FULL};
         String[] names = {"Off", "Open", "Do anything"};
         addRow(AppRef.CALLS, new Apps.Access[] {Apps.Access.OFF, Apps.Access.FULL}, new String[] {"Off", "Do anything"});
+        addRow(AppRef.SMS, new Apps.Access[] {Apps.Access.OFF, Apps.Access.FULL}, new String[] {"Off", "Can text"});
         addRow(AppRef.MESSAGES, new Apps.Access[] {Apps.Access.OFF, Apps.Access.FULL}, new String[] {"Off", "Read and reply"});
         for (AppRef a : apps.installed()) addRow(a, levels, names);
     }

@@ -54,6 +54,7 @@ say "read my messages"
 say "who called me"
 say "go back"
 say "abeg tell am say I dey come"
+say "yes"
 say "what do you remember"
 shot 08-more-commands
 

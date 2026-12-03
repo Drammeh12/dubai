@@ -55,6 +55,8 @@ final class Executor {
                     return busyReply(a);
                 case WHATSAPP_MESSAGE:
                     return whatsapp(a);
+                case SMS_MESSAGE:
+                    return sms(a.contact.number, a.text);
                 case WEB_SEARCH:
                     return search(a.text);
                 case CAMERA:
@@ -347,8 +349,18 @@ final class Executor {
         if (ctx.checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
             return "I declined it, but Mira needs the SMS permission to text them. Open Mira and allow it.";
         }
+        return sms(num, a.text);
+    }
+
+    /** Sends a normal text message. Null when sent; otherwise why not. */
+    @SuppressWarnings("deprecation")
+    private String sms(String number, String text) {
+        if (number == null || number.trim().isEmpty()) return "That contact has no phone number saved.";
+        if (ctx.checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
+            return "Mira needs the SMS permission. Open Mira and allow it.";
+        }
         SmsManager sms = Build.VERSION.SDK_INT >= 31 ? ctx.getSystemService(SmsManager.class) : SmsManager.getDefault();
-        sms.sendMultipartTextMessage(num, null, sms.divideMessage(a.text), null, null);
+        sms.sendMultipartTextMessage(number.trim(), null, sms.divideMessage(text), null, null);
         return null;
     }
 

@@ -179,6 +179,16 @@ public final class Text {
         return out.toString();
     }
 
+    /** "burna boy" becomes "Burna Boy", for names of songs, artists and places. */
+    public static String title(String t) {
+        StringBuilder b = new StringBuilder();
+        for (String w : words(t.trim())) {
+            if (b.length() > 0) b.append(' ');
+            b.append(w.isEmpty() ? w : Character.toUpperCase(w.charAt(0)) + w.substring(1));
+        }
+        return b.toString();
+    }
+
     /** "John", "John and Ada", "John, Ada and Bola". */
     public static String joinNames(List<Contact> people) {
         StringBuilder b = new StringBuilder();

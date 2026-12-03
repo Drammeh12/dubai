@@ -9,6 +9,7 @@ public final class Security {
     public static Risk riskOf(Action a) {
         switch (a.type) {
             case WHATSAPP_MESSAGE:
+            case SMS_MESSAGE:
             case REPLY:
                 return Risk.HIGH;   // goes to another person: always ask first
             case CALL:
@@ -34,6 +35,7 @@ public final class Security {
             case CALL_BACK:
             case MISSED_CALLS:
             case WHATSAPP_MESSAGE:
+            case SMS_MESSAGE:
             case READ_MESSAGES:
             case REPLY:
                 return true;
@@ -54,6 +56,7 @@ public final class Security {
             case MISSED_CALLS:
             case READ_MESSAGES:
             case REPLY:
+            case SMS_MESSAGE:
             case WHATSAPP_MESSAGE: return Apps.Access.FULL;
             default: return null;
         }

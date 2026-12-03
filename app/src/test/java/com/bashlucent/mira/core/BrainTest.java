@@ -79,6 +79,7 @@ public class BrainTest {
         apps.access.put(WHATSAPP.pkg, Apps.Access.FULL);
         apps.access.put(AppRef.CALLS.pkg, Apps.Access.FULL);
         apps.access.put(AppRef.MESSAGES.pkg, Apps.Access.FULL);
+        apps.access.put(AppRef.SMS.pkg, Apps.Access.FULL);
         brain = new Brain(book, apps, memory, new ConversationState(), ZoneId.of("Africa/Lagos"));
     }
 
@@ -384,7 +385,7 @@ public class BrainTest {
         Reply r = say("play Burna Boy on Spotify");
         assertEquals("burna boy", r.action.text);
         assertEquals("spotify", r.action.extra);
-        assertEquals("Playing burna boy on Spotify.", r.say);
+        assertEquals("Playing Burna Boy on Spotify.", r.say);
         assertNull(say("play Asake").action.extra);
         r = say("take me to Ikeja City Mall");
         assertEquals(Action.Type.NAVIGATE, r.action.type);
@@ -422,6 +423,22 @@ public class BrainTest {
         assertEquals(Action.Type.TORCH_ON, say("Hey Mira, turn on the torch").action.type);
         assertEquals(Action.Type.TORCH_OFF, say("Mirror off the torch").action.type);
         assertEquals("Yes? I'm listening.", say("Mira").say);
+    }
+
+    @Test
+    public void smsWhenAskedOrNoWhatsApp() {
+        Reply r = say("sms John I'm outside");
+        assertEquals("I've prepared the text message to John Ade: \"I'm outside.\" Should I send it?", r.say);
+        r = say("yes");
+        assertEquals(Action.Type.SMS_MESSAGE, r.action.type);
+        assertEquals("Message sent to John Ade.", r.say);
+        assertTrue(Security.needsOwner(r.action));
+
+        r = say("send a text message to Mum saying I'm home");
+        assertEquals(Action.Type.SMS_MESSAGE, say("yes").action.type);
+
+        assertEquals(Action.Type.WHATSAPP_MESSAGE, (say("tell John hi") != null ? say("yes") : null).action.type);
+        assertEquals("Here's Burna Boy on YouTube.", say("play burna boy").say);
     }
 
     @Test

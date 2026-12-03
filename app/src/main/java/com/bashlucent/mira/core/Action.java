@@ -5,7 +5,7 @@ public final class Action {
     public enum Type {
         TORCH_ON, TORCH_OFF, OPEN_APP, CAMERA, WEB_SEARCH,
         CALL, END_CALL, ANSWER_CALL, BUSY_REPLY, CALL_BACK, MISSED_CALLS,
-        WHATSAPP_MESSAGE, READ_MESSAGES, REPLY,
+        WHATSAPP_MESSAGE, SMS_MESSAGE, READ_MESSAGES, REPLY,
         ALARM, TIMER, REMINDER, LIST_REMINDERS, CLEAR_REMINDERS,
         RECORD_START, RECORD_PAUSE, RECORD_RESUME, RECORD_STOP,
         VOLUME, RINGER, BATTERY, NAVIGATE, PLAY, SETTINGS, PHONE,
@@ -49,6 +49,7 @@ public final class Action {
     public static Action missedCalls() { return new Action(Type.MISSED_CALLS, AppRef.CALLS, null, null, null, 0); }
 
     public static Action whatsapp(AppRef whatsapp, Contact c, String text) { return new Action(Type.WHATSAPP_MESSAGE, whatsapp, c, text, null, 0); }
+    public static Action sms(Contact c, String text) { return new Action(Type.SMS_MESSAGE, AppRef.SMS, c, text, null, 0); }
     /** Read new messages. kind: "messages" or "email"; from: a sender's name, or null for everyone. */
     public static Action readMessages(String kind, String from) { return new Action(Type.READ_MESSAGES, AppRef.MESSAGES, null, from, kind, 0); }
     /** Reply through the message notification itself (WhatsApp, SMS, Telegram...). */
@@ -105,6 +106,7 @@ public final class Action {
             case CALL_BACK: return "Called back the last caller";
             case MISSED_CALLS: return "Read missed calls";
             case WHATSAPP_MESSAGE: return "WhatsApp to " + contact.name + ": " + text;
+            case SMS_MESSAGE: return "Text message to " + contact.name + ": " + text;
             case READ_MESSAGES: return "Read " + ("email".equals(extra) ? "emails" : "messages") + (text == null ? "" : " from " + text);
             case REPLY: return "Replied to " + extra + ": " + text;
             case ALARM: return "Alarm at " + Times.clock((int) when);

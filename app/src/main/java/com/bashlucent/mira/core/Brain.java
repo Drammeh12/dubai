@@ -54,7 +54,7 @@ public final class Brain {
             if (Text.isYes(t)) {
                 Action a = s.pending;
                 s.pending = null;
-                return Reply.actEnd("Sending.", a);
+                return Reply.actEnd(a.type == Action.Type.SMS_MESSAGE ? "Message sent to " + a.contact.name + "." : "Sending.", a);
             }
             if (Text.isNo(t) || Text.isStop(t)) {
                 s.pending = null;
@@ -143,9 +143,14 @@ public final class Brain {
             "^send (.+?) (?:a|an) (?:whatsapp |text )?(?:message|text|whatsapp|msg)(?: message)?(?: (.+))?$");
     private static final Pattern SEND_BARE = Pattern.compile(
             "^(?:send|write)(?: a| an)?(?: whatsapp| text)? (?:message|text|whatsapp|msg)(?: message)?$");
-    private static final Pattern MESSAGE = Pattern.compile("^(?:message|text|whatsapp) (.+)$");
+    private static final Pattern MESSAGE = Pattern.compile("^(?:message|text|whatsapp|sms) (.+)$");
+    private static final Pattern SMS_TO = Pattern.compile("^send (?:an? )?(?:sms|text message) to (.+)$");
+    /** The owner asked for SMS ("sms John...", "send a text message to..."), not WhatsApp. */
+    private boolean bySms;
 
     private Reply message(String t, long now) {
+        bySms = t.startsWith("sms ") || t.contains(" sms") || t.contains("text message") || t.endsWith(" by text");
+        if (bySms) t = t.replaceFirst(" (?:by|via|on|through) (?:sms|text)$", "");
         Matcher m;
         String target;
         String body;
@@ -158,6 +163,7 @@ public final class Brain {
         } else {
             String rest = null;
             if ((m = SEND_TO.matcher(t)).matches()) rest = m.group(1);
+            else if ((m = SMS_TO.matcher(t)).matches()) rest = m.group(1);
             else if ((m = TELL.matcher(t)).matches()) rest = m.group(1);
             else if ((m = MESSAGE.matcher(t)).matches()) rest = m.group(1);
             if (rest == null) return null;
@@ -187,10 +193,11 @@ public final class Brain {
     }
 
     private Reply draft(Contact c, String rawText, long now) {
-        AppRef wa = apps.find("whatsapp");
-        if (wa == null) return Reply.talk("WhatsApp isn't installed on this phone.");
-        Action a = Action.whatsapp(wa, c, Text.reshape(rawText));
-        if (!Security.allowed(apps, a)) return blocked(wa, "send messages");
+        AppRef wa = bySms ? null : apps.find("whatsapp");
+        bySms = false;
+        // No WhatsApp (or the owner asked for SMS): send a normal text message instead.
+        Action a = wa == null ? Action.sms(c, Text.reshape(rawText)) : Action.whatsapp(wa, c, Text.reshape(rawText));
+        if (!Security.allowed(apps, a)) return blocked(a.app, "send messages");
         s.activeContact = c;
         s.pending = a;
         s.pendingAt = now;
@@ -198,7 +205,8 @@ public final class Brain {
     }
 
     private static Reply confirm(Action a) {
-        return Reply.talk("I've prepared the message to " + a.contact.name + ": \"" + a.text + "\" Should I send it?");
+        String kind = a.type == Action.Type.SMS_MESSAGE ? "text message" : "message";
+        return Reply.talk("I've prepared the " + kind + " to " + a.contact.name + ": \"" + a.text + "\" Should I send it?");
     }
 
     private static final Pattern CHANGE = Pattern.compile(
@@ -747,15 +755,15 @@ public final class Brain {
 
     private Reply media(String t) {
         Matcher m = NAV.matcher(t);
-        if (m.matches()) return Reply.actEnd("Getting directions to " + m.group(1) + ".", Action.navigate(m.group(1)));
+        if (m.matches()) return Reply.actEnd("Getting directions to " + Text.title(m.group(1)) + ".", Action.navigate(m.group(1)));
         m = PLAY.matcher(t);
         if (m.matches()) {
             String what = m.group(1).trim();
             String where = m.group(2);
             if (what.equals("music") || what.equals("songs") || what.equals("something")) what = "music";
-            if (where == null || where.equals("youtube")) return Reply.actEnd("Here's " + what + " on YouTube.", Action.play(what, where));
+            if (where == null || where.equals("youtube")) return Reply.actEnd("Here's " + Text.title(what) + " on YouTube.", Action.play(what, where));
             String on = where.equals("youtube music") ? "YouTube Music" : Character.toUpperCase(where.charAt(0)) + where.substring(1);
-            return Reply.actEnd("Playing " + what + " on " + on + ".", Action.play(what, where));
+            return Reply.actEnd("Playing " + Text.title(what) + " on " + on + ".", Action.play(what, where));
         }
         return null;
     }
