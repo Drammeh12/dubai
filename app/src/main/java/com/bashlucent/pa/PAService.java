@@ -8,7 +8,9 @@ import android.app.Service;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import com.bashlucent.pa.core.Action;
 import com.bashlucent.pa.core.Brain;
 import com.bashlucent.pa.core.Reply;
@@ -39,6 +41,9 @@ public final class PAService extends Service implements Voice.Listener {
     private Next next = Next.END;
     private Reply waitingForOwner;
     private Reply toRun;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private Action sending;
+    private final Runnable giveUp = this::sendTimedOut;
 
     @Override
     public void onCreate() {
@@ -179,6 +184,10 @@ public final class PAService extends Service implements Voice.Listener {
     }
 
     private void perform(Reply r) {
+        if (r.action.type == Action.Type.WHATSAPP_MESSAGE) {
+            sendWhatsApp(r.action);
+            return;
+        }
         if (r.action.type == Action.Type.CALL) {
             // Speak first, then dial, so P.A.'s voice doesn't talk over the call.
             toRun = r;
@@ -188,6 +197,46 @@ public final class PAService extends Service implements Voice.Listener {
         String err = runAndLog(r.action);
         if (err != null) say(err, Next.END);
         else say(r.say, r.listen ? Next.LISTEN : Next.END);
+    }
+
+    /** Opens the chat with the message typed. With auto-send on, P.A. also presses Send and checks it happened. */
+    private void sendWhatsApp(Action a) {
+        boolean auto = PAAccess.on();
+        if (auto) {
+            sending = a;
+            PAAccess.expect(a.app.pkg, a.text, () -> {
+                main.removeCallbacks(giveUp);
+                sending = null;
+                store.log("Sent " + a.describe());
+                say("Message sent to " + a.contact.name + ".", Next.END);
+            });
+        }
+        String err = exec.run(a);
+        if (err != null) {
+            PAAccess.cancel();
+            sending = null;
+            store.log("Failed: " + a.describe() + " (" + err + ")");
+            say(err, Next.END);
+            return;
+        }
+        if (!auto) {
+            store.log("Typed, not sent: " + a.describe());
+            say("It's ready in WhatsApp. Tap send. To let me press send, turn on auto-send in App Access.", Next.END);
+            return;
+        }
+        overlay.set("Sending...");
+        PA.status("Sending...");
+        main.postDelayed(giveUp, 12_000);
+    }
+
+    private void sendTimedOut() {
+        PAAccess.cancel();
+        Action a = sending;
+        sending = null;
+        if (a == null) return;
+        store.log("Typed, not sent: " + a.describe());
+        say("I typed it in WhatsApp but couldn't press send. Check that " + a.contact.name
+                + " uses WhatsApp, then tap send.", Next.END);
     }
 
     private String runAndLog(Action a) {
@@ -232,6 +281,9 @@ public final class PAService extends Service implements Voice.Listener {
         active = false;
         waitingForOwner = null;
         toRun = null;
+        sending = null;
+        main.removeCallbacks(giveUp);
+        PAAccess.cancel();
         voice.stop();
         overlay.hide();
         PA.status("Tap to talk");

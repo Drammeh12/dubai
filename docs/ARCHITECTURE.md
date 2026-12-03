@@ -37,7 +37,8 @@ All data stays on the phone. Nothing is sent to Bash Lucent.
 | `install_id` | Random UUID made once per install. Identifies this P.A., not the person. | App-private storage |
 | `owner_name` | What P.A. calls you | App-private |
 | `owner_verified`, `owner_verified_at` | Setup passed the phone-lock check | App-private |
-| `access_<package>` | App Access level: OFF, OPEN or ACT | App-private |
+| `full_control` | Full control switch: P.A. may do anything it can, in every app | App-private |
+| `access_<package>` | App Access level when Full control is off: OFF, OPEN or FULL | App-private |
 | `log` | Activity log, last 200 entries | AES-256-GCM, key in Android Keystore |
 
 Never stored: passwords, app PINs, the phone PIN, fingerprints, BVN, card numbers. In-memory only: the conversation state and the owner session (gone when the app closes).
@@ -50,10 +51,10 @@ Later, when memory grows (nicknames, routines, reminders), the store moves to an
 Brain.handle(String heard, long now) -> Reply
 Reply   { String say; Action action (or null); boolean listen }
 Action  { Type type; AppRef app; Contact contact; String text }
-Type    = TORCH_ON | TORCH_OFF | OPEN_APP | CALL | WHATSAPP_MESSAGE | WEB_SEARCH | CAMERA
+Type    = TORCH_ON | TORCH_OFF | OPEN_APP | CALL | END_CALL | ANSWER_CALL | WHATSAPP_MESSAGE | WEB_SEARCH | CAMERA
 Executor.run(Action) -> null when done, or a sentence saying what failed
 ContactBook.find(String name) -> List<Contact>
-Apps.find(String spoken) -> AppRef or null;  Apps.access(AppRef) -> OFF | OPEN | ACT
+Apps.find(String spoken) -> AppRef or null;  Apps.access(AppRef) -> OFF | OPEN | FULL
 ```
 
 AI provider layer (milestone 3): `Reasoner.plan(String heard, ConversationState s, List<Tool> tools) -> Reply`. The fast on-phone Brain answers first. Only requests it doesn't understand go to the AI provider, which may only return the same `Action` types. So the AI can never do something the security rules don't allow.
@@ -66,10 +67,11 @@ Every action has a risk level, an App Access need, and an owner-check rule:
 |---|---|---|---|---|
 | Torch, camera, Google search | Low | none | no | no |
 | Open an app | Medium | OPEN | no | no |
-| Call someone | Medium | Phone calls: ACT | no | yes |
-| WhatsApp message | High | WhatsApp: ACT | yes | yes |
+| Call someone | Medium | Phone calls: FULL | no | yes |
+| End or answer a call | Medium | Phone calls: FULL | no | no |
+| WhatsApp message | High | WhatsApp: FULL | yes | yes |
 
-- Every app starts OFF. The owner switches apps on in App Access.
+- Every app starts OFF. The owner turns on **Full control** (P.A. may do anything it can, in every app) or chooses app by app.
 - A prepared message waits 60 seconds for "yes", then it is dropped.
 - The conversation context is forgotten after 3 minutes of silence, or on "stop".
 
@@ -89,15 +91,17 @@ Every action has a risk level, an App Access need, and an owner-check rule:
 |---|---|
 | Apps can't open screens from the background (Android 10+) | P.A. shows a small bubble over other apps while talking. That bubble is what lets it keep working while WhatsApp is open. |
 | The microphone in the background needs a foreground service | P.A. runs a "P.A. is listening" service only during a conversation. |
-| WhatsApp has no public API for sending personal messages | P.A. opens the chat with the message typed; you tap send. Auto-send needs an Accessibility service and Google Play review (open decision). |
+| WhatsApp has no public API for sending personal messages | P.A. opens the chat with the message typed. With the owner's "P.A. auto-send" Accessibility switch on, it checks the box holds exactly the approved message and presses Send, then reports "sent" only if the press worked. It watches WhatsApp only, and only for 12 seconds after an approved send. |
+| Sideloaded apps can't turn on Accessibility at first (Android 13+) | The owner taps App info, then the 3 dots, then "Allow restricted settings". P.A. is installed directly, not from Google Play, for now. |
+| Hearing you during a phone call | Android gives the call the microphone, so "end the call" by voice may not be heard on some phones. To be tested on real phones. |
 | An app can't speak into a phone call | The "busy" reply will be sent as a text instead (milestone 2). |
 | A wake word needs an always-on audio engine | Milestone 4, on-device only. Until then: tap to talk. |
 | SMS and call-log permissions are restricted by Google Play | Only used if P.A. becomes the default assistant, or left out. |
 
 ## 8. Roadmap
 
-1. **Milestone 1 (this build):** tap to talk, voice in and out, Continuous Context, calls, WhatsApp drafts with "yes" and fingerprint, open apps, torch, camera, Google search, App Access, owner registration, activity log.
-2. **Milestone 2:** answer and decline calls with a "busy" text, voice recording (start, pause, stop), alarms and reminders, P.A. PIN.
+1. **Milestone 1 (this build):** tap to talk, voice in and out, Continuous Context, call, end and answer calls, WhatsApp messages with "yes", fingerprint and auto-send, open apps, torch, camera, Google search, Full control and App Access, owner registration, activity log.
+2. **Milestone 2:** decline calls with a "busy" text, voice recording (start, pause, stop), alarms and reminders, P.A. PIN.
 3. **Milestone 3:** the AI provider layer for requests the fast path doesn't understand, Gmail (sign in with Google, search, summarise unread), Calendar.
 4. **Milestone 4:** wake word "P.A." on the phone, voice match, Pidgin speech model, then Yoruba, Hausa and Igbo.
 5. **Then:** test with 20 people for two weeks, fix what they find hard, and prepare for Google Play.

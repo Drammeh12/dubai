@@ -1,6 +1,10 @@
 package com.bashlucent.pa;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.provider.Settings;
+import android.widget.Switch;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -11,12 +15,13 @@ import com.bashlucent.pa.core.Apps;
 
 /**
  * App Access Manager: the owner chooses, app by app, what P.A. may do.
- * Off: never touch it. Open: may open it. Act: may also call or prepare messages (still asks first).
+ * Full control: P.A. may do anything it can, in every app. Or app by app: Off, Open, or Do anything.
  */
 public final class AppAccessActivity extends Activity {
     private Store store;
     private AndroidApps apps;
     private LinearLayout list;
+    private LinearLayout top;
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -35,9 +40,13 @@ public final class AppAccessActivity extends Activity {
         TextView title = Ui.text(this, "App Access", 28, Ui.TEXT);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         col.addView(title);
-        col.addView(Ui.text(this, "Choose what P.A. may do with each app. Calls and messages always need your \"yes\" "
-                + "and your fingerprint or phone lock. If an app has its own PIN, it still asks you for it.", 14, Ui.MUTED),
+        col.addView(Ui.text(this, "Choose what P.A. may do. Calls and messages still need your fingerprint or phone lock "
+                + "once every 5 minutes, so nobody else can use P.A. on your phone.", 14, Ui.MUTED),
                 Ui.wide(this, 6));
+
+        top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.VERTICAL);
+        col.addView(top, Ui.wide(this, 6));
 
         LinearLayout row = new LinearLayout(this);
         Button allOpen = Ui.button(this, "Allow all to open", false);
@@ -47,6 +56,7 @@ public final class AppAccessActivity extends Activity {
         });
         Button allOff = Ui.button(this, "Switch all off", false);
         allOff.setOnClickListener(v -> {
+            store.setFullControl(false);
             store.setAccess(AppRef.CALLS.pkg, Apps.Access.OFF);
             for (AppRef a : apps.installed()) store.setAccess(a.pkg, Apps.Access.OFF);
             fill();
@@ -65,21 +75,64 @@ public final class AppAccessActivity extends Activity {
         fill();
     }
 
-    private static boolean canAct(String pkg) {
-        return pkg.equals("com.whatsapp") || pkg.equals("com.whatsapp.w4b");
+    @Override
+    protected void onResume() {
+        super.onResume();
+        fill(); // auto-send may have been switched on in Android settings
     }
 
     private void fill() {
+        top.removeAllViews();
         list.removeAllViews();
-        addRow(AppRef.CALLS, new Apps.Access[] {Apps.Access.OFF, Apps.Access.ACT}, new String[] {"Off", "Can call"});
-        for (AppRef a : apps.installed()) {
-            if (canAct(a.pkg)) {
-                addRow(a, new Apps.Access[] {Apps.Access.OFF, Apps.Access.OPEN, Apps.Access.ACT},
-                        new String[] {"Off", "Open", "Open + message"});
-            } else {
-                addRow(a, new Apps.Access[] {Apps.Access.OFF, Apps.Access.OPEN}, new String[] {"Off", "Open"});
-            }
+
+        LinearLayout full = Ui.card(this);
+        Switch sw = new Switch(this);
+        sw.setText("Full control");
+        sw.setTextColor(Ui.TEXT);
+        sw.setTextSize(18);
+        sw.setChecked(store.fullControl());
+        sw.setOnCheckedChangeListener((v, on) -> {
+            store.setFullControl(on);
+            fill();
+        });
+        full.addView(sw);
+        full.addView(Ui.text(this, "P.A. may do anything you ask, in every app: call, end or answer calls, send messages, "
+                + "open apps, and every new skill P.A. learns.", 14, Ui.MUTED), Ui.wide(this, 4));
+        top.addView(full, Ui.wide(this, 8));
+
+        LinearLayout auto = Ui.card(this);
+        boolean on = PAAccess.on();
+        auto.addView(Ui.text(this, on ? "WhatsApp auto-send is on" : "WhatsApp auto-send is off", 17,
+                on ? Ui.TEXT : Ui.WARN));
+        auto.addView(Ui.text(this, on
+                ? "After your yes and fingerprint, P.A. presses Send for you and tells you when it's sent."
+                : "Without it, P.A. types the message in WhatsApp and you tap Send. To turn it on: tap the button, "
+                        + "choose \"P.A. auto-send\" and switch it on. If Android says it's restricted, tap \"App info\", "
+                        + "then the 3 dots at the top, then \"Allow restricted settings\", and try again.", 14, Ui.MUTED),
+                Ui.wide(this, 4));
+        if (!on) {
+            LinearLayout r = new LinearLayout(this);
+            Button open = Ui.button(this, "Turn on auto-send", true);
+            open.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+            Button info = Ui.button(this, "App info", false);
+            info.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getPackageName()))));
+            LinearLayout.LayoutParams a1 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+            LinearLayout.LayoutParams a2 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+            a2.leftMargin = Ui.dp(this, 10);
+            r.addView(open, a1);
+            r.addView(info, a2);
+            auto.addView(r, Ui.wide(this, 8));
         }
+        top.addView(auto, Ui.wide(this, 10));
+
+        if (store.fullControl()) return; // app-by-app choices don't matter while Full control is on
+
+        list.addView(Ui.text(this, "Or choose app by app", 16, Ui.TEXT), Ui.wide(this, 10));
+        Apps.Access[] levels = {Apps.Access.OFF, Apps.Access.OPEN, Apps.Access.FULL};
+        String[] names = {"Off", "Open", "Do anything"};
+        addRow(AppRef.CALLS, new Apps.Access[] {Apps.Access.OFF, Apps.Access.FULL}, new String[] {"Off", "Do anything"});
+        for (AppRef a : apps.installed()) addRow(a, levels, names);
     }
 
     private void addRow(AppRef app, Apps.Access[] levels, String[] names) {

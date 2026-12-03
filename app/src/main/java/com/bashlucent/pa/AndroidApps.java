@@ -85,6 +85,7 @@ final class AndroidApps implements Apps {
 
     @Override
     public Access access(AppRef app) {
+        if (store.fullControl()) return Access.FULL;
         return store.access(app.pkg);
     }
 }

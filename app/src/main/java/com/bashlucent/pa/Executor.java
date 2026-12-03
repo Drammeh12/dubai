@@ -10,6 +10,7 @@ import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
 import android.net.Uri;
 import android.provider.MediaStore;
+import android.telecom.TelecomManager;
 import com.bashlucent.pa.core.Action;
 
 /**
@@ -34,6 +35,10 @@ final class Executor {
                     return openApp(a);
                 case CALL:
                     return call(a);
+                case END_CALL:
+                    return endCall();
+                case ANSWER_CALL:
+                    return answerCall();
                 case WHATSAPP_MESSAGE:
                     return whatsapp(a);
                 case WEB_SEARCH:
@@ -74,6 +79,29 @@ final class Executor {
         // Without the call permission, the dialler opens with the number and you tap call.
         Intent i = new Intent(canCall ? Intent.ACTION_CALL : Intent.ACTION_DIAL, tel);
         return start(i, "I couldn't start the call.");
+    }
+
+    @SuppressWarnings("deprecation")
+    private String endCall() {
+        if (ctx.checkSelfPermission(Manifest.permission.ANSWER_PHONE_CALLS) != PackageManager.PERMISSION_GRANTED) {
+            return "P.A. needs permission to manage calls. Open P.A. and allow it.";
+        }
+        TelecomManager tm = ctx.getSystemService(TelecomManager.class);
+        return tm.endCall() ? null : "There's no call to end.";
+    }
+
+    @SuppressWarnings("deprecation")
+    private String answerCall() {
+        if (ctx.checkSelfPermission(Manifest.permission.ANSWER_PHONE_CALLS) != PackageManager.PERMISSION_GRANTED) {
+            return "P.A. needs permission to manage calls. Open P.A. and allow it.";
+        }
+        TelecomManager tm = ctx.getSystemService(TelecomManager.class);
+        if (ctx.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
+                && !tm.isRinging()) {
+            return "No call is ringing right now.";
+        }
+        tm.acceptRingingCall();
+        return null;
     }
 
     private String whatsapp(Action a) {

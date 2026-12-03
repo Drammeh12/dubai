@@ -121,6 +121,13 @@ public final class MainActivity extends Activity implements PA.Ui {
         setContentView(scroll);
     }
 
+    /** Tapping the P.A. icon again starts listening, like opening any assistant. */
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (intent.hasCategory(Intent.CATEGORY_LAUNCHER) && ready()) talk();
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
@@ -208,7 +215,7 @@ public final class MainActivity extends Activity implements PA.Ui {
         }
         if (!granted(Manifest.permission.RECORD_AUDIO) || !granted(Manifest.permission.READ_CONTACTS)) {
             LinearLayout c = step("Step 2: permissions",
-                    "Microphone to hear you, contacts to find people, and phone to place calls. "
+                    "Microphone to hear you, contacts to find people, and phone to place, answer and end calls. "
                             + "P.A. only reads a contact when you ask for someone.");
             Button b = Ui.button(this, "Allow", true);
             b.setOnClickListener(v -> {
@@ -216,6 +223,8 @@ public final class MainActivity extends Activity implements PA.Ui {
                 p.add(Manifest.permission.RECORD_AUDIO);
                 p.add(Manifest.permission.READ_CONTACTS);
                 p.add(Manifest.permission.CALL_PHONE);
+                p.add(Manifest.permission.ANSWER_PHONE_CALLS);
+                p.add(Manifest.permission.READ_PHONE_STATE);
                 if (Build.VERSION.SDK_INT >= 33) p.add(Manifest.permission.POST_NOTIFICATIONS);
                 requestPermissions(p.toArray(new String[0]), REQ_PERMISSIONS);
             });
@@ -258,7 +267,7 @@ public final class MainActivity extends Activity implements PA.Ui {
         }
         if (!anyAppAllowed()) {
             LinearLayout c = step("Last step: App Access",
-                    "Every app starts switched off. Choose which apps P.A. may open, and which it may call or message with.");
+                    "Every app starts switched off. Turn on Full control so P.A. can do anything you ask, or choose app by app.");
             Button b = Ui.button(this, "Open App Access", true);
             b.setOnClickListener(v -> startActivity(new Intent(this, AppAccessActivity.class)));
             c.addView(b, Ui.wide(this, 8));
@@ -266,6 +275,7 @@ public final class MainActivity extends Activity implements PA.Ui {
     }
 
     private boolean anyAppAllowed() {
+        if (store.fullControl()) return true;
         if (store.access(com.bashlucent.pa.core.AppRef.CALLS.pkg) != com.bashlucent.pa.core.Apps.Access.OFF) return true;
         for (com.bashlucent.pa.core.AppRef a : new AndroidApps(this).installed()) {
             if (store.access(a.pkg) != com.bashlucent.pa.core.Apps.Access.OFF) return true;

@@ -58,8 +58,8 @@ public class BrainTest {
     public void setUp() {
         book = new Book();
         apps = new FakeApps();
-        apps.access.put(WHATSAPP.pkg, Apps.Access.ACT);
-        apps.access.put(AppRef.CALLS.pkg, Apps.Access.ACT);
+        apps.access.put(WHATSAPP.pkg, Apps.Access.FULL);
+        apps.access.put(AppRef.CALLS.pkg, Apps.Access.FULL);
         brain = new Brain(book, apps, new ConversationState(), ZoneId.of("Africa/Lagos"));
     }
 
@@ -84,6 +84,7 @@ public class BrainTest {
         assertNull("nothing is sent before yes", r.action);
 
         r = say("Yes");
+        assertEquals("Sending.", r.say);
         assertEquals(Action.Type.WHATSAPP_MESSAGE, r.action.type);
         assertEquals("I'll call you later.", r.action.text);
         assertEquals(JOHN, r.action.contact);
@@ -218,6 +219,25 @@ public class BrainTest {
         assertFalse(r.listen);
         assertNull(brain.state().activeContact);
         assertFalse(say("thank you").listen);
+    }
+
+    @Test
+    public void callControl() {
+        assertEquals(Action.Type.END_CALL, say("end the call").action.type);
+        assertEquals(Action.Type.END_CALL, say("hang up").action.type);
+        assertEquals(Action.Type.END_CALL, say("abeg cut the call").action.type);
+        assertEquals(Action.Type.ANSWER_CALL, say("answer the call").action.type);
+        assertEquals(Action.Type.ANSWER_CALL, say("pick up").action.type);
+        apps.access.put(AppRef.CALLS.pkg, Apps.Access.OFF);
+        assertNull(say("end call").action);
+    }
+
+    @Test
+    public void anyContactName() {
+        book.people.add(new Contact("Aisha Musa", "08011112222"));
+        Reply r = say("tell Aisha I'm outside");
+        assertEquals("I've prepared the message to Aisha Musa: \"I'm outside.\" Should I send it?", r.say);
+        assertEquals("2348011112222", say("yes").action.contact.whatsappNumber());
     }
 
     @Test

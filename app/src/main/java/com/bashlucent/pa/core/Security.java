@@ -36,7 +36,9 @@ public final class Security {
         switch (a.type) {
             case OPEN_APP: return Apps.Access.OPEN;
             case CALL:
-            case WHATSAPP_MESSAGE: return Apps.Access.ACT;
+            case END_CALL:
+            case ANSWER_CALL:
+            case WHATSAPP_MESSAGE: return Apps.Access.FULL;
             default: return null;
         }
     }

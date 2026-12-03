@@ -2,7 +2,8 @@ package com.bashlucent.pa.core;
 
 /** Installed apps and what the owner allows P.A. to do with each (App Access Manager). */
 public interface Apps {
-    enum Access { OFF, OPEN, ACT }
+    /** OFF: never touch it. OPEN: may open it. FULL: may do anything P.A. can do with it. */
+    enum Access { OFF, OPEN, FULL }
 
     /** The installed app the user named ("whatsapp", "gmail"), or null if none matches. */
     AppRef find(String spoken);

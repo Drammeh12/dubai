@@ -6,12 +6,12 @@ A personal assistant for Android by Bash Lucent. You talk, and P.A. does the tas
 
 - Tap to talk. P.A. answers out loud and keeps listening for your follow-up.
 - Continuous Context: "Open WhatsApp", then "Find John", then "Tell him I'll call him later", then "Yes".
-- Call anyone in your contacts by name, or "call him" after you've mentioned them.
-- Prepare a WhatsApp message. P.A. reads it back, waits for "yes", checks it's you, then opens the chat with the message typed. You tap send.
+- Call anyone in your contacts by the name you saved them with, or "call him" after you've mentioned them. "End the call", "Answer the call".
+- Send a WhatsApp message to anyone in your contacts. P.A. reads it back, waits for "yes", checks it's you, opens the chat with the message typed, and (with auto-send on) presses Send and tells you it's sent.
 - Open any app you allow in App Access.
 - Torch on and off, open the camera, search Google, tell the time.
 - Some Pidgin: "abeg tell am say I go call am later", "oya send am".
-- App Access: every app starts off. You choose Off, Open, or (WhatsApp and calls) Act.
+- Full control: one switch lets P.A. do anything it can, in every app. Or choose app by app: Off, Open, or Do anything.
 - Owner check with Android's fingerprint, face or phone lock. P.A. never sees them.
 - An encrypted activity log of everything P.A. did.
 
@@ -22,7 +22,7 @@ A personal assistant for Android by Bash Lucent. You talk, and P.A. does the tas
 3. Open it and allow installing from your browser if Android asks.
 4. Follow the setup steps in the app.
 
-Every push to `main` builds and tests the app on GitHub and replaces the test build. Needs Android 10 or newer.
+Every push to `main` builds and tests the app on GitHub and replaces the test build. Needs Android 10 or newer. P.A. is installed directly, not from Google Play.
 
 ## Code
 

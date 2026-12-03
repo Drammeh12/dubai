@@ -46,6 +46,15 @@ final class Store {
         p.edit().putBoolean("owner_verified", true).putLong("owner_verified_at", System.currentTimeMillis()).apply();
     }
 
+    /** Full control: P.A. may do anything it can, in every app, without setting apps one by one. */
+    boolean fullControl() {
+        return p.getBoolean("full_control", false);
+    }
+
+    void setFullControl(boolean on) {
+        p.edit().putBoolean("full_control", on).apply();
+    }
+
     Apps.Access access(String pkg) {
         String v = p.getString("access_" + pkg, null);
         if (v == null) return Apps.Access.OFF;

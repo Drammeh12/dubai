@@ -46,7 +46,7 @@ public final class Brain {
             if (Text.isYes(t)) {
                 Action a = s.pending;
                 s.pending = null;
-                return Reply.actEnd(doneLine(a), a);
+                return Reply.actEnd("Sending.", a);
             }
             if (Text.isNo(t) || Text.isStop(t)) {
                 s.pending = null;
@@ -90,6 +90,7 @@ public final class Brain {
         if (Text.isNo(t)) return Reply.talk("Okay. Anything else?");
 
         Reply r;
+        if ((r = callControl(t)) != null) return r;
         if ((r = message(t, now)) != null) return r;
         if ((r = call(t, now)) != null) return r;
         if ((r = camera(t)) != null) return r;
@@ -168,11 +169,6 @@ public final class Brain {
         return Reply.talk("I've prepared the message to " + a.contact.name + ": \"" + a.text + "\" Should I send it?");
     }
 
-    private static String doneLine(Action a) {
-        if (a.type == Action.Type.WHATSAPP_MESSAGE) return "Okay. It's ready in WhatsApp. Tap send.";
-        return "Done.";
-    }
-
     private static final Pattern CHANGE = Pattern.compile(
             "^(?:change it to|change the message to|change am to|make it|instead say|say) (.+?)(?: instead)?$");
 
@@ -196,6 +192,27 @@ public final class Brain {
             return Reply.talk("Who should I call?");
         }
         return toPerson(target, "call", null, now);
+    }
+
+    private static final Pattern END_CALL = Pattern.compile(
+            "^(?:(?:end|cut|drop|close|finish|stop)(?: the| this| my)? call|hang up(?: the call)?|cut am|end am)$");
+    private static final Pattern ANSWER_CALL = Pattern.compile(
+            "^(?:(?:answer|pick|pick up|accept|receive)(?: the| this| my)? (?:call|phone)|pick up|answer(?: it)?|pick am)$");
+
+    private Reply callControl(String t) {
+        Action a;
+        String say;
+        if (END_CALL.matcher(t).matches()) {
+            a = Action.endCall();
+            say = "Ending the call.";
+        } else if (ANSWER_CALL.matcher(t).matches()) {
+            a = Action.answerCall();
+            say = "Answering.";
+        } else {
+            return null;
+        }
+        if (!Security.allowed(apps, a)) return blocked(AppRef.CALLS, "control calls");
+        return Reply.actEnd(say, a);
     }
 
     private Reply callReply(Contact c) {
