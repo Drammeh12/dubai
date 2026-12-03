@@ -69,6 +69,7 @@ Every action has a risk level, an App Access need, and an owner-check rule:
 | Open an app | Medium | OPEN | no | no |
 | Call someone | Medium | Phone calls: FULL | no | yes |
 | End or answer a call | Medium | Phone calls: FULL | no | no |
+| Decline a ringing call and text the caller "busy" | Medium | Phone calls: FULL | no | no (only ever texts the person calling right now) |
 | WhatsApp message | High | WhatsApp: FULL | yes | yes |
 
 - Every app starts OFF. The owner turns on **Full control** (P.A. may do anything it can, in every app) or chooses app by app.
@@ -94,14 +95,15 @@ Every action has a risk level, an App Access need, and an owner-check rule:
 | WhatsApp has no public API for sending personal messages | P.A. opens the chat with the message typed. With the owner's "P.A. auto-send" Accessibility switch on, it checks the box holds exactly the approved message and presses Send, then reports "sent" only if the press worked. It watches WhatsApp only, and only for 12 seconds after an approved send. |
 | Sideloaded apps can't turn on Accessibility at first (Android 13+) | The owner taps App info, then the 3 dots, then "Allow restricted settings". P.A. is installed directly, not from Google Play, for now. |
 | Hearing you during a phone call | Android gives the call the microphone, so "end the call" by voice may not be heard on some phones. To be tested on real phones. |
-| An app can't speak into a phone call | The "busy" reply will be sent as a text instead (milestone 2). |
+| An app can't speak into a phone call | When you say "pick it and tell him I'm busy", P.A. declines and texts the caller by SMS instead, and tells you why. |
+| Knowing the phone is ringing | A PHONE_STATE receiver shows the orb, then a split-second invisible screen starts the listening service, because Android only allows the microphone to start from a visible screen. |
 | A wake word needs an always-on audio engine | Milestone 4, on-device only. Until then: tap to talk. |
 | SMS and call-log permissions are restricted by Google Play | Only used if P.A. becomes the default assistant, or left out. |
 
 ## 8. Roadmap
 
-1. **Milestone 1 (this build):** tap to talk, voice in and out, Continuous Context, call, end and answer calls, WhatsApp messages with "yes", fingerprint and auto-send, open apps, torch, camera, Google search, Full control and App Access, owner registration, activity log.
-2. **Milestone 2:** decline calls with a "busy" text, voice recording (start, pause, stop), alarms and reminders, P.A. PIN.
+1. **Milestone 1 (this build):** tap to talk, voice in and out, Continuous Context, call, end and answer calls, incoming-call help (orb pops up, says who is calling, "pick it", "decline", "tell him I'm busy" by SMS), rolling orb, WhatsApp messages with "yes", fingerprint and auto-send, open apps, torch, camera, Google search, Full control and App Access, owner registration, activity log.
+2. **Milestone 2:** custom "busy" messages saved per person, voice recording (start, pause, stop), alarms and reminders, P.A. PIN.
 3. **Milestone 3:** the AI provider layer for requests the fast path doesn't understand, Gmail (sign in with Google, search, summarise unread), Calendar.
 4. **Milestone 4:** wake word "P.A." on the phone, voice match, Pidgin speech model, then Yoruba, Hausa and Igbo.
 5. **Then:** test with 20 people for two weeks, fix what they find hard, and prepare for Google Play.

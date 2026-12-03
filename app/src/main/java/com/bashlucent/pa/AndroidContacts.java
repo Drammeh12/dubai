@@ -4,6 +4,7 @@ import android.Manifest;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
+import android.net.Uri;
 import android.provider.ContactsContract;
 import com.bashlucent.pa.core.Contact;
 import com.bashlucent.pa.core.ContactBook;
@@ -19,6 +20,17 @@ final class AndroidContacts implements ContactBook {
 
     AndroidContacts(Context ctx) {
         this.ctx = ctx;
+    }
+
+    /** The saved contact for a phone number, or null if the number isn't saved. */
+    Contact byNumber(String number) {
+        if (ctx.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) return null;
+        Uri uri = Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number));
+        String[] cols = {ContactsContract.PhoneLookup.DISPLAY_NAME};
+        try (Cursor c = ctx.getContentResolver().query(uri, cols, null, null, null)) {
+            if (c != null && c.moveToFirst() && c.getString(0) != null) return new Contact(c.getString(0), number);
+        }
+        return null;
     }
 
     @Override

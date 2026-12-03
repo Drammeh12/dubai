@@ -8,6 +8,7 @@ A personal assistant for Android by Bash Lucent. You talk, and P.A. does the tas
 - Continuous Context: "Open WhatsApp", then "Find John", then "Tell him I'll call him later", then "Yes".
 - Call anyone in your contacts by the name you saved them with, or "call him" after you've mentioned them. "End the call", "Answer the call".
 - Send a WhatsApp message to anyone in your contacts. P.A. reads it back, waits for "yes", checks it's you, opens the chat with the message typed, and (with auto-send on) presses Send and tells you it's sent.
+- When the phone rings, the rolling P.A. orb appears at the top, says who is calling, and listens: "pick it", "decline", or "tell him I'm busy". P.A. declines and texts them: "Hi Tunde, Saleem is busy right now and will call you back later."
 - Open any app you allow in App Access.
 - Torch on and off, open the camera, search Google, tell the time.
 - Some Pidgin: "abeg tell am say I go call am later", "oya send am".

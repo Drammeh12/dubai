@@ -240,6 +240,49 @@ public class BrainTest {
         assertEquals("2348011112222", say("yes").action.contact.whatsappNumber());
     }
 
+    void ringing(Contact c) {
+        brain.setOwnerName("Saleem");
+        brain.state().incoming = c;
+        brain.state().activeContact = c;
+    }
+
+    @Test
+    public void busyReplyToCaller() {
+        ringing(new Contact("Tunde Bakare", "08055556666"));
+        Reply r = say("tell him I'm busy");
+        assertEquals(Action.Type.BUSY_REPLY, r.action.type);
+        assertEquals("Hi Tunde, Saleem is busy right now and will call you back later. (P.A., Saleem's assistant)", r.action.text);
+        assertTrue(r.say, r.say.startsWith("Okay. I declined it and texted Tunde"));
+        assertNull(brain.state().incoming);
+    }
+
+    @Test
+    public void pickAndTellExplainsLimit() {
+        ringing(new Contact("Mum", "08020000000"));
+        Reply r = say("pick it and tell her I'll call her back by 5");
+        assertEquals(Action.Type.BUSY_REPLY, r.action.type);
+        assertTrue(r.action.text, r.action.text.contains("says: I'll call you back by 5."));
+        assertTrue(r.say, r.say.startsWith("I can't speak inside a phone call"));
+    }
+
+    @Test
+    public void pickOrDeclineRingingCall() {
+        ringing(JOHN);
+        assertEquals(Action.Type.ANSWER_CALL, say("pick it").action.type);
+        ringing(JOHN);
+        assertEquals(Action.Type.END_CALL, say("decline").action.type);
+        ringing(JOHN);
+        assertEquals(Action.Type.BUSY_REPLY, say("abeg tell am say I dey busy").action.type);
+    }
+
+    @Test
+    public void unknownCallerAndNoOwnerName() {
+        brain.state().incoming = new Contact("08099998888", "08099998888");
+        Reply r = say("I'm busy");
+        assertEquals("Hi, My boss is busy right now and will call you back later. (Sent by P.A.)", r.action.text);
+        assertTrue(r.say.contains("texted the caller"));
+    }
+
     @Test
     public void pronounWithoutContext() {
         assertEquals("Who do you mean? Say their name.", say("call him").say);

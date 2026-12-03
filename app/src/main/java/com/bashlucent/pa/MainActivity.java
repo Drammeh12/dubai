@@ -215,7 +215,8 @@ public final class MainActivity extends Activity implements PA.Ui {
         }
         if (!granted(Manifest.permission.RECORD_AUDIO) || !granted(Manifest.permission.READ_CONTACTS)) {
             LinearLayout c = step("Step 2: permissions",
-                    "Microphone to hear you, contacts to find people, and phone to place, answer and end calls. "
+                    "Microphone to hear you, contacts to find people, phone to place, answer and end calls, "
+                            + "call log to see who is calling, and SMS to text \"I'm busy\" replies. "
                             + "P.A. only reads a contact when you ask for someone.");
             Button b = Ui.button(this, "Allow", true);
             b.setOnClickListener(v -> {
@@ -225,6 +226,8 @@ public final class MainActivity extends Activity implements PA.Ui {
                 p.add(Manifest.permission.CALL_PHONE);
                 p.add(Manifest.permission.ANSWER_PHONE_CALLS);
                 p.add(Manifest.permission.READ_PHONE_STATE);
+                p.add(Manifest.permission.READ_CALL_LOG);
+                p.add(Manifest.permission.SEND_SMS);
                 if (Build.VERSION.SDK_INT >= 33) p.add(Manifest.permission.POST_NOTIFICATIONS);
                 requestPermissions(p.toArray(new String[0]), REQ_PERMISSIONS);
             });
@@ -270,6 +273,18 @@ public final class MainActivity extends Activity implements PA.Ui {
                     "Every app starts switched off. Turn on Full control so P.A. can do anything you ask, or choose app by app.");
             Button b = Ui.button(this, "Open App Access", true);
             b.setOnClickListener(v -> startActivity(new Intent(this, AppAccessActivity.class)));
+            c.addView(b, Ui.wide(this, 8));
+            return;
+        }
+        String[] callPerms = {Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_CALL_LOG,
+            Manifest.permission.ANSWER_PHONE_CALLS, Manifest.permission.SEND_SMS};
+        boolean missing = false;
+        for (String p : callPerms) if (!granted(p)) missing = true;
+        if (store.callHelp() && missing) {
+            LinearLayout c = step("Help with calls",
+                    "So P.A. can say who is calling, pick or decline calls, and text \"I'm busy\" for you.");
+            Button b = Ui.button(this, "Allow", true);
+            b.setOnClickListener(v -> requestPermissions(callPerms, REQ_PERMISSIONS));
             c.addView(b, Ui.wide(this, 8));
         }
     }

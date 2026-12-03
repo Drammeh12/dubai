@@ -11,6 +11,8 @@ import android.hardware.camera2.CameraManager;
 import android.net.Uri;
 import android.provider.MediaStore;
 import android.telecom.TelecomManager;
+import android.telephony.SmsManager;
+import android.os.Build;
 import com.bashlucent.pa.core.Action;
 
 /**
@@ -39,6 +41,8 @@ final class Executor {
                     return endCall();
                 case ANSWER_CALL:
                     return answerCall();
+                case BUSY_REPLY:
+                    return busyReply(a);
                 case WHATSAPP_MESSAGE:
                     return whatsapp(a);
                 case WEB_SEARCH:
@@ -99,6 +103,21 @@ final class Executor {
         android.media.AudioManager audio = ctx.getSystemService(android.media.AudioManager.class);
         if (audio.getMode() != android.media.AudioManager.MODE_RINGTONE) return "No call is ringing right now.";
         tm.acceptRingingCall();
+        return null;
+    }
+
+    /** Declines the ringing call, then texts the caller. */
+    @SuppressWarnings("deprecation")
+    private String busyReply(Action a) {
+        String err = endCall();
+        if (err != null && !err.startsWith("There's no call")) return err;
+        String num = a.contact.number == null ? "" : a.contact.number.trim();
+        if (num.isEmpty()) return "I declined it, but the number was hidden, so I couldn't send a message.";
+        if (ctx.checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
+            return "I declined it, but P.A. needs the SMS permission to text them. Open P.A. and allow it.";
+        }
+        SmsManager sms = Build.VERSION.SDK_INT >= 31 ? ctx.getSystemService(SmsManager.class) : SmsManager.getDefault();
+        sms.sendMultipartTextMessage(num, null, sms.divideMessage(a.text), null, null);
         return null;
     }
 

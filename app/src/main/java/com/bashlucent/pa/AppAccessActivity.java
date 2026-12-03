@@ -100,6 +100,19 @@ public final class AppAccessActivity extends Activity {
                 + "open apps, and every new skill P.A. learns.", 14, Ui.MUTED), Ui.wide(this, 4));
         top.addView(full, Ui.wide(this, 8));
 
+        LinearLayout calls = Ui.card(this);
+        Switch help = new Switch(this);
+        help.setText("Help with incoming calls");
+        help.setTextColor(Ui.TEXT);
+        help.setTextSize(18);
+        help.setChecked(store.callHelp());
+        help.setOnCheckedChangeListener((v, isOn) -> store.setCallHelp(isOn));
+        calls.addView(help);
+        calls.addView(Ui.text(this, "When the phone rings, the P.A. orb appears, says who is calling, and listens. "
+                + "Say \"pick it\", \"decline\", or \"tell him I'm busy\" and P.A. declines and texts them for you.",
+                14, Ui.MUTED), Ui.wide(this, 4));
+        top.addView(calls, Ui.wide(this, 10));
+
         LinearLayout auto = Ui.card(this);
         boolean on = PAAccess.on();
         auto.addView(Ui.text(this, on ? "WhatsApp auto-send is on" : "WhatsApp auto-send is off", 17,

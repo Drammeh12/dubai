@@ -13,6 +13,7 @@ import android.os.IBinder;
 import android.os.Looper;
 import com.bashlucent.pa.core.Action;
 import com.bashlucent.pa.core.Brain;
+import com.bashlucent.pa.core.Contact;
 import com.bashlucent.pa.core.Reply;
 import com.bashlucent.pa.core.Security;
 
@@ -26,6 +27,10 @@ public final class PAService extends Service implements Voice.Listener {
     static final String STOP = "com.bashlucent.pa.STOP";
     static final String AUTH_RESULT = "com.bashlucent.pa.AUTH_RESULT";
     static final String EXTRA_OK = "ok";
+    /** The phone is ringing: pop up and help. */
+    static final String INCOMING = "com.bashlucent.pa.INCOMING";
+    static final String CALL_OVER = "com.bashlucent.pa.CALL_OVER";
+    static final String EXTRA_NUMBER = "number";
 
     private static final String CHANNEL = "pa-listening";
 
@@ -38,6 +43,9 @@ public final class PAService extends Service implements Voice.Listener {
     private Store store;
     private Brain brain;
     private boolean active;
+    private boolean listening;
+    /** This conversation started because the phone rang. */
+    private boolean fromCall;
     private Next next = Next.END;
     private Reply waitingForOwner;
     private Reply toRun;
@@ -49,7 +57,8 @@ public final class PAService extends Service implements Voice.Listener {
     public void onCreate() {
         super.onCreate();
         voice = new Voice(this, this);
-        overlay = new Overlay(this, () -> end("Stopped."));
+        overlay = Overlay.get(this);
+        overlay.onTap(() -> end("Stopped."));
         exec = new Executor(this);
         store = new Store(this);
         brain = PA.brain(this);
@@ -62,6 +71,10 @@ public final class PAService extends Service implements Voice.Listener {
             begin();
         } else if (STOP.equals(what)) {
             end("Stopped.");
+        } else if (INCOMING.equals(what)) {
+            incoming(intent.getStringExtra(EXTRA_NUMBER));
+        } else if (CALL_OVER.equals(what)) {
+            callOver();
         } else if (AUTH_RESULT.equals(what)) {
             ownerChecked(intent.getBooleanExtra(EXTRA_OK, false));
         }
@@ -70,10 +83,40 @@ public final class PAService extends Service implements Voice.Listener {
 
     private void begin() {
         goForeground();
+        brain.setOwnerName(store.ownerName());
         active = true;
         overlay.show();
         voice.stop();
         listen();
+    }
+
+    /** The phone is ringing. Say who it is, then listen for "pick it", "decline" or "tell him I'm busy". */
+    private void incoming(String number) {
+        goForeground();
+        brain.setOwnerName(store.ownerName());
+        Contact caller = null;
+        if (number != null && !number.isEmpty()) caller = new AndroidContacts(this).byNumber(number);
+        if (caller == null) caller = new Contact(number == null || number.isEmpty() ? "unknown" : number,
+                number == null ? "" : number);
+        PA.state.incoming = caller;
+        PA.state.activeContact = caller;
+        PA.state.lastAt = System.currentTimeMillis();
+        active = true;
+        fromCall = true;
+        overlay.show();
+        voice.stop();
+        boolean known = !caller.name.equals(caller.number) && !caller.name.equals("unknown");
+        say(known ? caller.name + " is calling." : "A number you haven't saved is calling.", Next.LISTEN);
+    }
+
+    /** The phone stopped ringing (answered, declined or missed). */
+    private void callOver() {
+        PA.state.incoming = null;
+        if (!active) {
+            stopSelf();
+            return;
+        }
+        if (fromCall && listening) end(null);
     }
 
     private void goForeground() {
@@ -100,6 +143,8 @@ public final class PAService extends Service implements Voice.Listener {
 
     private void listen() {
         if (!active) return;
+        listening = true;
+        overlay.mode(OrbView.LISTENING);
         overlay.set("Listening...");
         PA.status("Listening...");
         voice.listen();
@@ -107,6 +152,8 @@ public final class PAService extends Service implements Voice.Listener {
 
     private void say(String text, Next then) {
         next = then;
+        listening = false;
+        overlay.mode(OrbView.SPEAKING);
         PA.line("P.A.: " + text);
         overlay.set(text);
         PA.status("Speaking...");
@@ -123,6 +170,8 @@ public final class PAService extends Service implements Voice.Listener {
     @Override
     public void onHeard(String text) {
         if (!active) return;
+        listening = false;
+        overlay.mode(OrbView.WORKING);
         PA.line("You: " + text);
         overlay.set(text);
         handle(brain.handle(text, System.currentTimeMillis()));
@@ -130,7 +179,17 @@ public final class PAService extends Service implements Voice.Listener {
 
     @Override
     public void onSilence() {
+        // While the phone rings, keep listening: you may need a moment before you speak.
+        if (active && fromCall && PA.state.incoming != null) {
+            listen();
+            return;
+        }
         end(null);
+    }
+
+    @Override
+    public void onLevel(float rmsDb) {
+        overlay.level(rmsDb);
     }
 
     @Override
@@ -279,6 +338,8 @@ public final class PAService extends Service implements Voice.Listener {
     private void end(String finalWords) {
         if (finalWords != null) PA.line("P.A.: " + finalWords);
         active = false;
+        listening = false;
+        fromCall = false;
         waitingForOwner = null;
         toRun = null;
         sending = null;

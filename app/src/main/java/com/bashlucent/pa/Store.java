@@ -46,6 +46,15 @@ final class Store {
         p.edit().putBoolean("owner_verified", true).putLong("owner_verified_at", System.currentTimeMillis()).apply();
     }
 
+    /** Help with incoming calls: when the phone rings, P.A. pops up and listens. On unless the owner turns it off. */
+    boolean callHelp() {
+        return p.getBoolean("call_help", true);
+    }
+
+    void setCallHelp(boolean on) {
+        p.edit().putBoolean("call_help", on).apply();
+    }
+
     /** Full control: P.A. may do anything it can, in every app, without setting apps one by one. */
     boolean fullControl() {
         return p.getBoolean("full_control", false);

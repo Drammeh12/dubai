@@ -38,6 +38,7 @@ public final class Security {
             case CALL:
             case END_CALL:
             case ANSWER_CALL:
+            case BUSY_REPLY:
             case WHATSAPP_MESSAGE: return Apps.Access.FULL;
             default: return null;
         }

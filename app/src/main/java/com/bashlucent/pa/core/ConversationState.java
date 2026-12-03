@@ -31,6 +31,9 @@ public final class ConversationState {
     /** P.A. asked "What should I tell John?" and waits for the words. */
     public Contact awaitingTextFor;
 
+    /** The person calling right now, while the phone rings. "Tell him I'm busy" means this person. */
+    public Contact incoming;
+
     public long lastAt;
 
     public void expire(long now) {
@@ -44,6 +47,7 @@ public final class ConversationState {
         pending = null;
         clearChoices();
         awaitingTextFor = null;
+        incoming = null;
     }
 
     public void clearChoices() {

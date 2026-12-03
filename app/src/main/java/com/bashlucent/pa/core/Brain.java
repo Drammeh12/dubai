@@ -23,12 +23,18 @@ public final class Brain {
     private final Apps apps;
     private final ConversationState s;
     private final ZoneId zone;
+    private String owner = "";
 
     public Brain(ContactBook book, Apps apps, ConversationState state, ZoneId zone) {
         this.book = book;
         this.apps = apps;
         this.s = state;
         this.zone = zone;
+    }
+
+    /** The owner's name, used when P.A. speaks or writes for them ("Saleem is busy"). */
+    public void setOwnerName(String name) {
+        owner = name == null ? "" : name.trim();
     }
 
     public ConversationState state() {
@@ -67,14 +73,18 @@ public final class Brain {
         }
         if (Text.isBye(t)) return Reply.end("Okay. I'm here when you need me.");
 
-        // 2. P.A. asked "What should I tell John?"
+        // 2. The phone is ringing: "pick it", "decline", "tell him I'm busy".
+        Reply call = incoming(t);
+        if (call != null) return call;
+
+        // 3. P.A. asked "What should I tell John?"
         if (s.awaitingTextFor != null) {
             Contact c = s.awaitingTextFor;
             s.awaitingTextFor = null;
             return draft(c, t, now);
         }
 
-        // 3. P.A. asked "Which one?"
+        // 4. P.A. asked "Which one?"
         if (s.choices != null) {
             Contact c = pick(s.choices, t);
             String verb = s.choiceVerb;
@@ -200,6 +210,7 @@ public final class Brain {
             "^(?:(?:answer|pick|pick up|accept|receive)(?: the| this| my)? (?:call|phone)|pick up|answer(?: it)?|pick am)$");
 
     private Reply callControl(String t) {
+        if (s.incoming != null && ANSWER_CALL.matcher(t).matches()) s.incoming = null;
         Action a;
         String say;
         if (END_CALL.matcher(t).matches()) {
@@ -213,6 +224,66 @@ public final class Brain {
         }
         if (!Security.allowed(apps, a)) return blocked(AppRef.CALLS, "control calls");
         return Reply.actEnd(say, a);
+    }
+
+    // ---------- Incoming calls ----------
+
+    private static final Pattern PICK = Pattern.compile(
+            "^(?:pick|pick up|answer|accept|receive)(?: it| the call| this call| am| the phone)?$");
+    private static final Pattern DECLINE = Pattern.compile(
+            "^(?:(?:decline|reject|ignore|cut|end|drop|cancel)(?: it| the call| this call| am| call)?|hang up)$");
+    private static final Pattern THEN = Pattern.compile(
+            "^(pick|pick up|answer|accept|decline|reject|cut|end)(?: it| the call| am)? and (.+)$");
+    private static final Pattern TELL_CALLER = Pattern.compile(
+            "^(?:tell|text|message) (?:him|her|them|am|the person|the caller|" + "\\w+" + ")(?: that| say)? (.+)$");
+    private static final Set<String> BUSY = new HashSet<>(java.util.Arrays.asList(
+            "i'm busy", "i am busy", "busy", "i dey busy", "am busy", "i'm busy now", "i'm busy right now",
+            "i'm very busy", "he's busy", "she's busy", "my boss is busy", "i no fit talk now", "i can't talk now",
+            "i cannot talk now", "i can't talk"));
+
+    private Reply incoming(String t) {
+        Contact c = s.incoming;
+        if (c == null) return null;
+        if (PICK.matcher(t).matches()) return callControl("answer the call");
+        if (DECLINE.matcher(t).matches()) {
+            Action a = Action.endCall();
+            if (!Security.allowed(apps, a)) return blocked(AppRef.CALLS, "handle calls");
+            s.incoming = null;
+            return Reply.actEnd("Declined.", a);
+        }
+        String rest = t;
+        boolean wantedPick = false;
+        Matcher m = THEN.matcher(t);
+        if (m.matches()) {
+            rest = m.group(2);
+            wantedPick = !m.group(1).matches("decline|reject|cut|end");
+        }
+        String body = null;
+        if ((m = TELL_CALLER.matcher(rest)).matches()) body = m.group(1);
+        else if (rest.startsWith("say ")) body = rest.substring(4);
+        else if (BUSY.contains(rest)) body = rest;
+        if (body == null) return null;
+        String text = busyText(c, Text.stripSay(body));
+        Action a = Action.busyReply(c, text);
+        if (!Security.allowed(apps, a)) return blocked(AppRef.CALLS, "handle calls");
+        s.incoming = null;
+        String lead = wantedPick ? "I can't speak inside a phone call, so I declined it and texted "
+                : "Okay. I declined it and texted ";
+        return Reply.actEnd(lead + firstName(c) + ": \"" + text + "\"", a);
+    }
+
+    private String busyText(Contact c, String body) {
+        String boss = owner.isEmpty() ? "My boss" : owner;
+        String sign = owner.isEmpty() ? " (Sent by P.A.)" : " (P.A., " + owner + "'s assistant)";
+        boolean known = !c.name.equals(c.number);
+        String hi = known ? "Hi " + firstName(c) + ", " : "Hi, ";
+        if (BUSY.contains(body)) return hi + boss + " is busy right now and will call you back later." + sign;
+        return hi + boss + " can't take your call right now and says: " + Text.reshape(body) + sign;
+    }
+
+    private static String firstName(Contact c) {
+        if (c.name.equals(c.number)) return "the caller";
+        return c.name.trim().split("\\s+")[0];
     }
 
     private Reply callReply(Contact c) {
