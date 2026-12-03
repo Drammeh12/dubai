@@ -33,7 +33,11 @@ final class Mira {
     private static final List<String> lines = new ArrayList<>();
     private static String status = "Tap the orb to talk";
 
+    /** Test builds write the conversation to the device log so the emulator test can check every answer. */
+    static volatile boolean testBuild;
+
     static synchronized void line(String l) {
+        if (testBuild) android.util.Log.i("MiraChat", l);
         lines.add(l);
         while (lines.size() > 40) lines.remove(0);
         tell();

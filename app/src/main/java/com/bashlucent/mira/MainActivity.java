@@ -164,12 +164,11 @@ public final class MainActivity extends Activity implements Mira.Ui {
         sendLp.leftMargin = Ui.dp(this, 8);
         typeRow.addView(typeBox, boxLp);
         typeRow.addView(send, sendLp);
-        col.addView(typeRow, Ui.wide(this, 14));
-
         LinearLayout talkCard = Ui.card(this);
         conversation = Ui.text(this, "", 15, Ui.TEXT);
         talkCard.addView(conversation);
-        col.addView(talkCard, Ui.wide(this, 12));
+        col.addView(talkCard, Ui.wide(this, 10));
+        col.addView(typeRow, Ui.wide(this, 10));
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -276,7 +275,7 @@ public final class MainActivity extends Activity implements Mira.Ui {
         List<String> lines = Mira.lines();
         conversation.setText(lines.isEmpty()
                 ? "Try: \"Call my wife\", \"Read my messages\", \"Remind me to call Mum at 5\", \"Tell John I'm on my way\", or \"What can you do?\""
-                : String.join("\n", lines.subList(Math.max(0, lines.size() - 12), lines.size())));
+                : String.join("\n", lines.subList(Math.max(0, lines.size() - 6), lines.size())));
     }
 
     /** Shows only the setup steps that are not done yet. */

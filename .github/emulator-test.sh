@@ -45,7 +45,17 @@ say "who won the world cup in 2022"
 shot 07-smart-answers-off
 
 say "turn on the torch"
-shot 08-torch
+say "wake me up at 6 30 am"
+say "set a timer for 10 minutes" 4
+adb shell "am start -n $MAIN"
+say "play Burna Boy"
+adb shell "am start -n $MAIN"
+say "read my messages"
+say "who called me"
+say "go back"
+say "abeg tell am say I dey come"
+say "what do you remember"
+shot 08-more-commands
 
 adb shell "am start -n $MAIN --es demo_open settings"
 shot 09-settings
@@ -63,6 +73,7 @@ shot 11-orb-over-home-screen 3
 adb shell "am start -n $MAIN --es demo_open log"
 shot 12-activity-log
 
+adb logcat -d -s MiraChat:I > shots/transcript.txt || true
 adb logcat -d -b crash > shots/crash-log.txt || true
 adb logcat -d -s AndroidRuntime:E > shots/errors.txt || true
 exit 0

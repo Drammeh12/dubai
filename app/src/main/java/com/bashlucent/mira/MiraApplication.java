@@ -12,6 +12,7 @@ public final class MiraApplication extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        Mira.testBuild = (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0;
         BroadcastReceiver screenOff = new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
