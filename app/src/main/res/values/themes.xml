@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.PA" parent="android:Theme.Material.NoActionBar">
-        <item name="android:colorPrimary">#1E4FD8</item>
-        <item name="android:colorAccent">#5B8CFF</item>
-        <item name="android:windowBackground">#0A1630</item>
-        <item name="android:statusBarColor">#0A1630</item>
-        <item name="android:navigationBarColor">#0A1630</item>
-        <item name="android:textColorPrimary">#EEF3FF</item>
-        <item name="android:textColorSecondary">#A9B8DA</item>
+    <style name="Theme.Mira" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorPrimary">#6D3BFF</item>
+        <item name="android:colorAccent">#22D3EE</item>
+        <item name="android:windowBackground">#000000</item>
+        <item name="android:statusBarColor">#000000</item>
+        <item name="android:navigationBarColor">#000000</item>
+        <item name="android:textColorPrimary">#F5F3FF</item>
+        <item name="android:textColorSecondary">#A8A3C7</item>
     </style>
 
     <!-- See-through screen used only to show the fingerprint prompt. -->
-    <style name="Theme.PA.Clear" parent="android:Theme.Translucent.NoTitleBar">
+    <style name="Theme.Mira.Clear" parent="android:Theme.Translucent.NoTitleBar">
         <item name="android:windowAnimationStyle">@null</item>
     </style>
 </resources>

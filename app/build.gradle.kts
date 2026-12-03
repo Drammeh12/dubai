@@ -3,15 +3,15 @@ plugins {
 }
 
 android {
-    namespace = "com.bashlucent.pa"
+    namespace = "com.bashlucent.mira"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.bashlucent.pa"
+        applicationId = "com.bashlucent.mira"
         minSdk = 29
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 3
+        versionName = "0.3.0"
     }
 
     // Test builds are all signed with the same test key, so a new build installs over the old one.
@@ -27,7 +27,18 @@ android {
     buildTypes {
         getByName("debug") {
             signingConfig = signingConfigs.getByName("test")
+            applicationIdSuffix = ".test"
         }
+        // The build people install: not debuggable, so the emulator test shortcuts can't be used on it.
+        getByName("release") {
+            signingConfig = signingConfigs.getByName("test")
+            isMinifyEnabled = false
+        }
+    }
+
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
     }
 
     compileOptions {

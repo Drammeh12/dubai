@@ -13,6 +13,12 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
 
     <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
@@ -43,12 +49,12 @@
     </queries>
 
     <application
-        android:name=".PAApplication"
+        android:name=".MiraApplication"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
-        android:label="P.A."
+        android:label="Mira"
         android:supportsRtl="true"
-        android:theme="@style/Theme.PA">
+        android:theme="@style/Theme.Mira">
 
         <activity
             android:name=".MainActivity"
@@ -66,10 +72,15 @@
             android:label="App Access" />
 
         <activity
+            android:name=".SettingsActivity"
+            android:exported="false"
+            android:label="Mira settings" />
+
+        <activity
             android:name=".AuthActivity"
             android:excludeFromRecents="true"
             android:exported="false"
-            android:theme="@style/Theme.PA.Clear" />
+            android:theme="@style/Theme.Mira.Clear" />
 
         <activity
             android:name=".ListenActivity"
@@ -77,7 +88,37 @@
             android:exported="false"
             android:noHistory="true"
             android:taskAffinity=""
-            android:theme="@style/Theme.PA.Clear" />
+            android:theme="@style/Theme.Mira.Clear" />
+
+        <receiver
+            android:name=".ReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <service
+            android:name=".MiraNotifications"
+            android:exported="true"
+            android:label="Mira read messages"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".MiraTile"
+            android:exported="true"
+            android:icon="@drawable/ic_mic"
+            android:label="Mira"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <receiver
             android:name=".CallReceiver"
@@ -88,14 +129,14 @@
         </receiver>
 
         <service
-            android:name=".PAService"
+            android:name=".MiraService"
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
         <service
-            android:name=".PAAccess"
+            android:name=".MiraAccess"
             android:exported="true"
-            android:label="P.A. auto-send"
+            android:label="Mira phone control"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />

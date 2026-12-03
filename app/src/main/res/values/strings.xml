@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="access_description">Lets P.A. press Send in WhatsApp for you, only after you said yes and confirmed with your fingerprint. P.A. watches WhatsApp only, and only for a few seconds after you ask it to send a message.</string>
+    <string name="access_description">Lets Mira press Send in WhatsApp after you said yes and confirmed with your fingerprint, and do phone actions you ask for out loud: go back, go home, take a screenshot, lock the phone. Mira only looks inside WhatsApp, and only for a few seconds after you ask it to send a message.</string>
 </resources>

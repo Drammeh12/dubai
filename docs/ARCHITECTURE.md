@@ -1,6 +1,6 @@
-# P.A. architecture
+# Mira architecture
 
-P.A. is an Android-first personal assistant by Bash Lucent. It understands spoken requests, carries out real tasks on the phone, and asks the owner before anything risky. This file is the technical design. Each section says what is built now (milestone 1) and what comes later.
+Mira is an Android-first personal assistant by Bash Lucent. It understands spoken requests, carries out real tasks on the phone, and asks the owner before anything risky. This file is the technical design. Each section says what is built now (milestone 1) and what comes later.
 
 ## 1. System overview
 
@@ -11,7 +11,7 @@ One request flows through the engines in this order:
 3. **Memory** fills in personal details: contacts now, nicknames and routines later.
 4. **Permission & Security** checks App Access, asks for "yes", and asks for the owner's fingerprint, face or phone lock.
 5. **Task Execution** runs the steps through **Device Control** or **App Integration**.
-6. **Voice** speaks the result. If a follow-up is likely, P.A. listens again.
+6. **Voice** speaks the result. If a follow-up is likely, Mira listens again.
 
 ## 2. Module boundaries
 
@@ -34,10 +34,10 @@ All data stays on the phone. Nothing is sent to Bash Lucent.
 
 | Key (SharedPreferences "pa") | What | Protection |
 |---|---|---|
-| `install_id` | Random UUID made once per install. Identifies this P.A., not the person. | App-private storage |
-| `owner_name` | What P.A. calls you | App-private |
+| `install_id` | Random UUID made once per install. Identifies this Mira, not the person. | App-private storage |
+| `owner_name` | What Mira calls you | App-private |
 | `owner_verified`, `owner_verified_at` | Setup passed the phone-lock check | App-private |
-| `full_control` | Full control switch: P.A. may do anything it can, in every app | App-private |
+| `full_control` | Full control switch: Mira may do anything it can, in every app | App-private |
 | `access_<package>` | App Access level when Full control is off: OFF, OPEN or FULL | App-private |
 | `log` | Activity log, last 200 entries | AES-256-GCM, key in Android Keystore |
 
@@ -72,38 +72,38 @@ Every action has a risk level, an App Access need, and an owner-check rule:
 | Decline a ringing call and text the caller "busy" | Medium | Phone calls: FULL | no | no (only ever texts the person calling right now) |
 | WhatsApp message | High | WhatsApp: FULL | yes | yes |
 
-- Every app starts OFF. The owner turns on **Full control** (P.A. may do anything it can, in every app) or chooses app by app.
+- Every app starts OFF. The owner turns on **Full control** (Mira may do anything it can, in every app) or chooses app by app.
 - A prepared message waits 60 seconds for "yes", then it is dropped.
 - The conversation context is forgotten after 3 minutes of silence, or on "stop".
 
 ## 6. Owner identity and authentication
 
 - **Installation ID:** a random UUID on first run.
-- **Owner registration:** name, then one successful check with the phone's own lock (fingerprint, face, PIN, pattern or password). P.A. needs a screen lock to be set.
-- **Owner check for risky tasks:** Android BiometricPrompt (BIOMETRIC_STRONG or the device lock). P.A. never sees the fingerprint or PIN; Android only returns yes or no.
+- **Owner registration:** name, then one successful check with the phone's own lock (fingerprint, face, PIN, pattern or password). Mira needs a screen lock to be set.
+- **Owner check for risky tasks:** Android BiometricPrompt (BIOMETRIC_STRONG or the device lock). Mira never sees the fingerprint or PIN; Android only returns yes or no.
 - **Session:** after a check, risky tasks run without asking again for 5 minutes. Turning the screen off ends the session at once.
 - **Voice alone never authorises anything.** Voice match (milestone 4) will be an extra signal: a stranger's voice is refused before the fingerprint step.
-- **P.A. PIN (milestone 2):** a backup typed PIN, stored only as a salted PBKDF2 hash. It never replaces the phone's lock screen and is never spoken.
-- **Not done, on purpose:** storing or auto-typing other apps' passwords or PINs. It would make P.A. a master key, Google Play forbids it, and banks forbid it.
+- **Mira PIN (milestone 2):** a backup typed PIN, stored only as a salted PBKDF2 hash. It never replaces the phone's lock screen and is never spoken.
+- **Not done, on purpose:** storing or auto-typing other apps' passwords or PINs. It would make Mira a master key, Google Play forbids it, and banks forbid it.
 
 ## 7. Android platform limits
 
-| Limit | What P.A. does |
+| Limit | What Mira does |
 |---|---|
-| Apps can't open screens from the background (Android 10+) | P.A. shows a small bubble over other apps while talking. That bubble is what lets it keep working while WhatsApp is open. |
-| The microphone in the background needs a foreground service | P.A. runs a "P.A. is listening" service only during a conversation. |
-| WhatsApp has no public API for sending personal messages | P.A. opens the chat with the message typed. With the owner's "P.A. auto-send" Accessibility switch on, it checks the box holds exactly the approved message and presses Send, then reports "sent" only if the press worked. It watches WhatsApp only, and only for 12 seconds after an approved send. |
-| Sideloaded apps can't turn on Accessibility at first (Android 13+) | The owner taps App info, then the 3 dots, then "Allow restricted settings". P.A. is installed directly, not from Google Play, for now. |
+| Apps can't open screens from the background (Android 10+) | Mira shows a small bubble over other apps while talking. That bubble is what lets it keep working while WhatsApp is open. |
+| The microphone in the background needs a foreground service | Mira runs a "Mira is listening" service only during a conversation. |
+| WhatsApp has no public API for sending personal messages | Mira opens the chat with the message typed. With the owner's "Mira auto-send" Accessibility switch on, it checks the box holds exactly the approved message and presses Send, then reports "sent" only if the press worked. It watches WhatsApp only, and only for 12 seconds after an approved send. |
+| Sideloaded apps can't turn on Accessibility at first (Android 13+) | The owner taps App info, then the 3 dots, then "Allow restricted settings". Mira is installed directly, not from Google Play, for now. |
 | Hearing you during a phone call | Android gives the call the microphone, so "end the call" by voice may not be heard on some phones. To be tested on real phones. |
-| An app can't speak into a phone call | When you say "pick it and tell him I'm busy", P.A. declines and texts the caller by SMS instead, and tells you why. |
+| An app can't speak into a phone call | When you say "pick it and tell him I'm busy", Mira declines and texts the caller by SMS instead, and tells you why. |
 | Knowing the phone is ringing | A PHONE_STATE receiver shows the orb, then a split-second invisible screen starts the listening service, because Android only allows the microphone to start from a visible screen. |
 | A wake word needs an always-on audio engine | Milestone 4, on-device only. Until then: tap to talk. |
-| SMS and call-log permissions are restricted by Google Play | Only used if P.A. becomes the default assistant, or left out. |
+| SMS and call-log permissions are restricted by Google Play | Only used if Mira becomes the default assistant, or left out. |
 
 ## 8. Roadmap
 
 1. **Milestone 1 (this build):** tap to talk, voice in and out, Continuous Context, call, end and answer calls, incoming-call help (orb pops up, says who is calling, "pick it", "decline", "tell him I'm busy" by SMS), rolling orb, WhatsApp messages with "yes", fingerprint and auto-send, open apps, torch, camera, Google search, Full control and App Access, owner registration, activity log.
-2. **Milestone 2:** custom "busy" messages saved per person, voice recording (start, pause, stop), alarms and reminders, P.A. PIN.
+2. **Milestone 2:** custom "busy" messages saved per person, voice recording (start, pause, stop), alarms and reminders, Mira PIN.
 3. **Milestone 3:** the AI provider layer for requests the fast path doesn't understand, Gmail (sign in with Google, search, summarise unread), Calendar.
-4. **Milestone 4:** wake word "P.A." on the phone, voice match, Pidgin speech model, then Yoruba, Hausa and Igbo.
+4. **Milestone 4:** wake word "Mira" on the phone, voice match, Pidgin speech model, then Yoruba, Hausa and Igbo.
 5. **Then:** test with 20 people for two weeks, fix what they find hard, and prepare for Google Play.

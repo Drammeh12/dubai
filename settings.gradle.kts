@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "PA"
+rootProject.name = "Mira"
 include(":app")

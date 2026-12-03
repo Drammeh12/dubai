@@ -1,36 +1,60 @@
-# P.A.
+# Mira
 
-A personal assistant for Android by Bash Lucent. You talk, and P.A. does the task on your phone. Before anything risky, it asks for your "yes" and your fingerprint.
+Mira is a personal assistant for Android by Bash Lucent. You talk (or type), and Mira does the task on your phone. Before anything that reaches another person or your private messages, it asks for your "yes" and your fingerprint.
 
-## What works in this build (milestone 1)
+## What Mira can do
 
-- Tap to talk. P.A. answers out loud and keeps listening for your follow-up.
-- Continuous Context: "Open WhatsApp", then "Find John", then "Tell him I'll call him later", then "Yes".
-- Call anyone in your contacts by the name you saved them with, or "call him" after you've mentioned them. "End the call", "Answer the call".
-- Send a WhatsApp message to anyone in your contacts. P.A. reads it back, waits for "yes", checks it's you, opens the chat with the message typed, and (with auto-send on) presses Send and tells you it's sent.
-- When the phone rings, the rolling P.A. orb appears at the top, says who is calling, and listens: "pick it", "decline", or "tell him I'm busy". P.A. declines and texts them: "Hi Tunde, Saleem is busy right now and will call you back later."
-- Open any app you allow in App Access.
-- Torch on and off, open the camera, search Google, tell the time.
-- Some Pidgin: "abeg tell am say I go call am later", "oya send am".
-- Full control: one switch lets P.A. do anything it can, in every app. Or choose app by app: Off, Open, or Do anything.
-- Owner check with Android's fingerprint, face or phone lock. P.A. never sees them.
-- An encrypted activity log of everything P.A. did.
+**Calls**
+- "Call my wife", "call John Ade", "call him back", "return my last call", "who called me?"
+- When the phone rings, the Mira orb appears, says who is calling, and listens: "pick it", "decline", or "tell him I'm busy". Mira declines and texts: "Hi Tunde, Saleem is busy right now and will call you back later."
+- "End the call", "answer the call".
 
-## Install on your phone
+**Messages**
+- "Tell my brother I'm on my way": Mira reads it back, waits for "yes", checks it's you, and sends it on WhatsApp.
+- "Read my messages", "what did Aisha say?", "any new emails?", "read emails from NITDA".
+- "Reply her I'll be there soon": replies straight from the notification, on WhatsApp, SMS, Telegram and more.
 
-1. Open the **Releases** page of this repo on your Android phone.
-2. Download **PA.apk** from "P.A. test build".
-3. Open it and allow installing from your browser if Android asks.
-4. Follow the setup steps in the app.
+**Your day**
+- "Wake me up at 6:30", "set a timer for 10 minutes".
+- "Remind me to call Mum at 5", "remind me about my meeting tomorrow", "what are my reminders?"
+- "Start recording", "pause recording", "stop recording": saved in Music, Mira.
 
-Every push to `main` builds and tests the app on GitHub and replaces the test build. Needs Android 10 or newer. P.A. is installed directly, not from Google Play.
+**Your phone**
+- Torch, camera, volume, silent and vibrate mode, battery level.
+- Wi-Fi, Bluetooth, mobile data and location settings.
+- "Go back", "go home", "take a screenshot", "lock my phone".
+- "Open WhatsApp", or any app you allow.
+
+**Out and about**
+- "Take me to Ikeja City Mall", "play Burna Boy", "play Asake on Spotify", "search Google for sovereign AI".
+
+**Memory**
+- "My wife is Aisha" (then "call my wife" just works), "remember my car is parked at level 2", "where is my car?", "what do you remember?", "forget my wife".
+
+**Smart answers (optional)**
+- Add an AI key in Settings (OpenAI, Groq, OpenRouter or any OpenAI-compatible service) and Mira answers any question. The AI can only talk; it can never act on your phone.
+
+It understands Nigerian English and some Pidgin: "abeg tell am say I go call am later", "oya send am".
+
+## Safety
+
+- Every app starts switched off. Turn on **Full control**, or choose app by app.
+- Calls, messages and reading your messages need your fingerprint, face or phone lock (once every 5 minutes; locking the screen ends it). Voice alone never approves anything.
+- Mira never stores passwords or PINs, and never moves money.
+- Memory, reminders and the activity log are encrypted on the phone with Android Keystore. Nothing is sent to Bash Lucent.
+
+## Install
+
+1. On your Android phone, open the **Releases** page of this repo.
+2. Download **Mira.apk** from "Mira test build" and open it.
+3. Follow the setup steps in the app.
+
+Needs Android 10 or newer. Mira is installed directly, not from Google Play.
+
+Every push to `main` runs the tests, builds the app, then runs it on an Android emulator and publishes screenshots in the "Mira emulator screenshots" release.
 
 ## Code
 
-- `app/src/main/java/com/bashlucent/pa/core`: the Brain, Continuous Context and security rules. Plain Java, no Android, fully unit-tested.
-- `app/src/main/java/com/bashlucent/pa`: the Android side (voice, service, executor, screens).
-- `docs/ARCHITECTURE.md`: the full design, data, permission model and roadmap.
-
-Run the tests: `gradle testDebugUnitTest`. Build the app: `gradle assembleDebug`.
-
-The test signing key in `app/` is for test builds only. A real release key will be kept in GitHub secrets.
+- `app/src/main/java/com/bashlucent/mira/core`: the Brain, Continuous Context, time understanding, memory and security rules. Plain Java, unit-tested.
+- `app/src/main/java/com/bashlucent/mira`: the Android side (voice, orb, service, executor, notifications, reminders, recorder, screens).
+- `docs/ARCHITECTURE.md`: the design, data, permission model and roadmap.
