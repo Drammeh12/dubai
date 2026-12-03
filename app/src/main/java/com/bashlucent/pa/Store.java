@@ -1,0 +1,80 @@
+package com.bashlucent.pa;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import com.bashlucent.pa.core.Apps;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+
+/** What P.A. keeps on the phone: installation ID, owner, App Access choices and the activity log (encrypted). */
+final class Store {
+    private static final int LOG_MAX = 200;
+    private final SharedPreferences p;
+
+    Store(Context c) {
+        p = c.getApplicationContext().getSharedPreferences("pa", Context.MODE_PRIVATE);
+    }
+
+    /** A random ID made once per installation. It identifies this P.A., never the person. */
+    String installId() {
+        String id = p.getString("install_id", null);
+        if (id == null) {
+            id = UUID.randomUUID().toString();
+            p.edit().putString("install_id", id).apply();
+        }
+        return id;
+    }
+
+    String ownerName() {
+        return p.getString("owner_name", "");
+    }
+
+    void setOwnerName(String name) {
+        p.edit().putString("owner_name", name.trim()).apply();
+    }
+
+    boolean ownerVerified() {
+        return p.getBoolean("owner_verified", false);
+    }
+
+    void setOwnerVerified() {
+        p.edit().putBoolean("owner_verified", true).putLong("owner_verified_at", System.currentTimeMillis()).apply();
+    }
+
+    Apps.Access access(String pkg) {
+        String v = p.getString("access_" + pkg, null);
+        if (v == null) return Apps.Access.OFF;
+        try {
+            return Apps.Access.valueOf(v);
+        } catch (IllegalArgumentException e) {
+            return Apps.Access.OFF;
+        }
+    }
+
+    void setAccess(String pkg, Apps.Access a) {
+        p.edit().putString("access_" + pkg, a.name()).apply();
+    }
+
+    synchronized void log(String what) {
+        List<String> l = logLines();
+        String when = new SimpleDateFormat("d MMM, h:mm a", Locale.ENGLISH).format(new Date());
+        l.add(0, when + "   " + what);
+        while (l.size() > LOG_MAX) l.remove(l.size() - 1);
+        p.edit().putString("log", Crypto.seal(String.join("\n", l))).apply();
+    }
+
+    synchronized List<String> logLines() {
+        String plain = Crypto.open(p.getString("log", null));
+        if (plain == null || plain.isEmpty()) return new ArrayList<>();
+        return new ArrayList<>(Arrays.asList(plain.split("\n")));
+    }
+
+    synchronized void clearLog() {
+        p.edit().remove("log").apply();
+    }
+}

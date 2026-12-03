@@ -1,0 +1,103 @@
+# P.A. architecture
+
+P.A. is an Android-first personal assistant by Bash Lucent. It understands spoken requests, carries out real tasks on the phone, and asks the owner before anything risky. This file is the technical design. Each section says what is built now (milestone 1) and what comes later.
+
+## 1. System overview
+
+One request flows through the engines in this order:
+
+1. **Voice** hears you and turns speech into text.
+2. **Reasoning** (the Brain) works out what you want, using Continuous Context.
+3. **Memory** fills in personal details: contacts now, nicknames and routines later.
+4. **Permission & Security** checks App Access, asks for "yes", and asks for the owner's fingerprint, face or phone lock.
+5. **Task Execution** runs the steps through **Device Control** or **App Integration**.
+6. **Voice** speaks the result. If a follow-up is likely, P.A. listens again.
+
+## 2. Module boundaries
+
+| Engine | Code | Depends on Android? |
+|---|---|---|
+| Reasoning, Continuous Context | `core/Brain`, `core/Text`, `core/ConversationState` | No: plain Java, unit-tested |
+| Permission & Security rules | `core/Security`, `core/OwnerSession`, `core/Apps` | No |
+| Voice | `Voice` (SpeechRecognizer, TextToSpeech) | Yes |
+| Task Execution | `PAService` (foreground service: the conversation loop) | Yes |
+| Device Control, App Integration | `Executor` | Yes |
+| Personal Memory | `AndroidContacts`, `Store` | Yes |
+| Owner check | `AuthActivity` (BiometricPrompt) | Yes |
+| App Access Manager | `AppAccessActivity`, `AndroidApps` | Yes |
+
+Rule: `core` never imports Android. It decides; the Android side acts. This keeps the decision logic testable on any computer and lets an AI provider be added behind the same `Reply`/`Action` contract.
+
+## 3. Data stored on the phone
+
+All data stays on the phone. Nothing is sent to Bash Lucent.
+
+| Key (SharedPreferences "pa") | What | Protection |
+|---|---|---|
+| `install_id` | Random UUID made once per install. Identifies this P.A., not the person. | App-private storage |
+| `owner_name` | What P.A. calls you | App-private |
+| `owner_verified`, `owner_verified_at` | Setup passed the phone-lock check | App-private |
+| `access_<package>` | App Access level: OFF, OPEN or ACT | App-private |
+| `log` | Activity log, last 200 entries | AES-256-GCM, key in Android Keystore |
+
+Never stored: passwords, app PINs, the phone PIN, fingerprints, BVN, card numbers. In-memory only: the conversation state and the owner session (gone when the app closes).
+
+Later, when memory grows (nicknames, routines, reminders), the store moves to an encrypted SQLite database with tables `memory(id, kind, key, value, created_at)`, `routine(id, name, steps_json)` and `log(id, at, action, result)`, all encrypted with the same Keystore key.
+
+## 4. Contracts between engines
+
+```
+Brain.handle(String heard, long now) -> Reply
+Reply   { String say; Action action (or null); boolean listen }
+Action  { Type type; AppRef app; Contact contact; String text }
+Type    = TORCH_ON | TORCH_OFF | OPEN_APP | CALL | WHATSAPP_MESSAGE | WEB_SEARCH | CAMERA
+Executor.run(Action) -> null when done, or a sentence saying what failed
+ContactBook.find(String name) -> List<Contact>
+Apps.find(String spoken) -> AppRef or null;  Apps.access(AppRef) -> OFF | OPEN | ACT
+```
+
+AI provider layer (milestone 3): `Reasoner.plan(String heard, ConversationState s, List<Tool> tools) -> Reply`. The fast on-phone Brain answers first. Only requests it doesn't understand go to the AI provider, which may only return the same `Action` types. So the AI can never do something the security rules don't allow.
+
+## 5. Permission model
+
+Every action has a risk level, an App Access need, and an owner-check rule:
+
+| Action | Risk | App Access needed | Says "yes"? | Owner check? |
+|---|---|---|---|---|
+| Torch, camera, Google search | Low | none | no | no |
+| Open an app | Medium | OPEN | no | no |
+| Call someone | Medium | Phone calls: ACT | no | yes |
+| WhatsApp message | High | WhatsApp: ACT | yes | yes |
+
+- Every app starts OFF. The owner switches apps on in App Access.
+- A prepared message waits 60 seconds for "yes", then it is dropped.
+- The conversation context is forgotten after 3 minutes of silence, or on "stop".
+
+## 6. Owner identity and authentication
+
+- **Installation ID:** a random UUID on first run.
+- **Owner registration:** name, then one successful check with the phone's own lock (fingerprint, face, PIN, pattern or password). P.A. needs a screen lock to be set.
+- **Owner check for risky tasks:** Android BiometricPrompt (BIOMETRIC_STRONG or the device lock). P.A. never sees the fingerprint or PIN; Android only returns yes or no.
+- **Session:** after a check, risky tasks run without asking again for 5 minutes. Turning the screen off ends the session at once.
+- **Voice alone never authorises anything.** Voice match (milestone 4) will be an extra signal: a stranger's voice is refused before the fingerprint step.
+- **P.A. PIN (milestone 2):** a backup typed PIN, stored only as a salted PBKDF2 hash. It never replaces the phone's lock screen and is never spoken.
+- **Not done, on purpose:** storing or auto-typing other apps' passwords or PINs. It would make P.A. a master key, Google Play forbids it, and banks forbid it.
+
+## 7. Android platform limits
+
+| Limit | What P.A. does |
+|---|---|
+| Apps can't open screens from the background (Android 10+) | P.A. shows a small bubble over other apps while talking. That bubble is what lets it keep working while WhatsApp is open. |
+| The microphone in the background needs a foreground service | P.A. runs a "P.A. is listening" service only during a conversation. |
+| WhatsApp has no public API for sending personal messages | P.A. opens the chat with the message typed; you tap send. Auto-send needs an Accessibility service and Google Play review (open decision). |
+| An app can't speak into a phone call | The "busy" reply will be sent as a text instead (milestone 2). |
+| A wake word needs an always-on audio engine | Milestone 4, on-device only. Until then: tap to talk. |
+| SMS and call-log permissions are restricted by Google Play | Only used if P.A. becomes the default assistant, or left out. |
+
+## 8. Roadmap
+
+1. **Milestone 1 (this build):** tap to talk, voice in and out, Continuous Context, calls, WhatsApp drafts with "yes" and fingerprint, open apps, torch, camera, Google search, App Access, owner registration, activity log.
+2. **Milestone 2:** answer and decline calls with a "busy" text, voice recording (start, pause, stop), alarms and reminders, P.A. PIN.
+3. **Milestone 3:** the AI provider layer for requests the fast path doesn't understand, Gmail (sign in with Google, search, summarise unread), Calendar.
+4. **Milestone 4:** wake word "P.A." on the phone, voice match, Pidgin speech model, then Yoruba, Hausa and Igbo.
+5. **Then:** test with 20 people for two weeks, fix what they find hard, and prepare for Google Play.

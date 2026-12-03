@@ -1,0 +1,41 @@
+plugins {
+    id("com.android.application")
+}
+
+android {
+    namespace = "com.bashlucent.pa"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "com.bashlucent.pa"
+        minSdk = 29
+        targetSdk = 35
+        versionCode = 1
+        versionName = "0.1.0"
+    }
+
+    // Test builds are all signed with the same test key, so a new build installs over the old one.
+    // A real release key will live in GitHub secrets, never in the code.
+    signingConfigs {
+        create("test") {
+            storeFile = file("pa-test.keystore")
+            storePassword = "pa-test-only"
+            keyAlias = "pa-test"
+            keyPassword = "pa-test-only"
+        }
+    }
+    buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("test")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+}
